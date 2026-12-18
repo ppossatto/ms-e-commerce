@@ -1,0 +1,7 @@
+<!-- Local stack: keep the server log quiet. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <console>true</console>
+    </logger>
+</clickhouse>

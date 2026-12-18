@@ -8,6 +8,7 @@
 #   Mailpit   http://localhost:8025   (SMTP on :1025)
 #   Keycloak  http://localhost:8180   (admin user from .env)
 #   Stripe    http://localhost:12111  (stripe-mock: Stripe API, stateless)
+#   ClickHouse http://localhost:8123/play (SQL console; native protocol on :9002)
 name: ppossatto-local
 
 services:
@@ -127,7 +128,37 @@ services:
       # Any *.json realm export placed here is imported on startup.
       - ./security/keycloak:/opt/keycloak/data/import:ro
 
+  # Analytics data warehouse (#13). Reads Kafka directly (Kafka table engine, AvroConfluent).
+  # 26.8 is the current LTS line. Native port published on 9002 because 9000 is RustFS.
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8-alpine
+    ports:
+      - "8123:8123"   # HTTP (SQL console at /play, Grafana)
+      - "9002:9000"   # native protocol (clickhouse-client)
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: ${CLICKHOUSE_ADMIN_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      CLICKHOUSE_GRAFANA_PASSWORD: ${CLICKHOUSE_GRAFANA_PASSWORD}
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./data/clickhouse/config.d/logging.xml:/etc/clickhouse-server/config.d/logging.xml:ro
+      - ./data/clickhouse/users.d/grafana.xml:/etc/clickhouse-server/users.d/grafana.xml:ro
+      # Runs only when the volume is empty, in file name order.
+      - ./data/clickhouse/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   postgres-data:
   valkey-data:
   rustfs-data:
+  clickhouse-data:

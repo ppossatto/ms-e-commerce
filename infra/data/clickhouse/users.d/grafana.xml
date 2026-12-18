@@ -1,0 +1,38 @@
+<!--
+  Read-only user for the Grafana ClickHouse data source (#12, #13).
+  Grafana runs any SQL it is given, so this user cannot write or change tables.
+  readonly = 1 blocks every setting change; the clickhouse-go client used by the plugin
+  needs to set max_execution_time, so only that setting is allowed to change.
+  The password comes from CLICKHOUSE_GRAFANA_PASSWORD (infra/.env).
+-->
+<clickhouse>
+    <profiles>
+        <grafana_readonly>
+            <readonly>1</readonly>
+            <max_execution_time>60</max_execution_time>
+            <constraints>
+                <max_execution_time>
+                    <min>1</min>
+                    <max>300</max>
+                    <changeable_in_readonly/>
+                </max_execution_time>
+            </constraints>
+        </grafana_readonly>
+    </profiles>
+
+    <users>
+        <grafana>
+            <password from_env="CLICKHOUSE_GRAFANA_PASSWORD"/>
+            <networks>
+                <ip>::/0</ip>
+            </networks>
+            <profile>grafana_readonly</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT SELECT ON analytics.*</query>
+                <!-- Kafka ingestion lag and errors, for the ingestion dashboard. -->
+                <query>GRANT SELECT ON system.kafka_consumers</query>
+            </grants>
+        </grafana>
+    </users>
+</clickhouse>
