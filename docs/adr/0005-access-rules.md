@@ -1,0 +1,24 @@
+# 0005. Public, customer, seller and admin access
+
+- **Status:** Accepted
+- **Date:** 2026-12-22
+- **Issue:** #2
+
+## Context
+
+The store is public, and three roles come from Keycloak.
+
+## Decision
+
+- **Public:** browse categories, products and ratings; manage a guest cart; rate through a signed email link; the Stripe webhook (protected by its signature).
+- **`customer`:** own profile, addresses, cards, orders and notifications.
+- **`seller`:** own products under `/api/v1/seller/**`, and a read-only view of orders with its products.
+- **`admin`:** everything under `/api/v1/admin/**`, categories included.
+- The owner is always the JWT `sub`, never a path or body value. A resource of someone else returns 404.
+- Only an admin can set or remove the product status `HIDDEN`, so a seller cannot republish a product that an admin hid (ADR 0011).
+
+## Consequences
+
+- Every service validates the JWT itself.
+- Ownership is checked in the use cases, not only in `SecurityConfig`.
+- The storefront only returns products with status `ACTIVE`.
