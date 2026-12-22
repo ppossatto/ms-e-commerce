@@ -27,7 +27,7 @@ class StripeMockContractIT {
     @Test
     void createPaymentIntentRequestIsValidForStripeApi() {
         StripeClient client = StripeClient.builder()
-                .setApiKey("sk_test_stripe_mock")
+                .setApiKey("sk_test_123") // stripe-mock only accepts sk_test_<value>, with no "_" in the value
                 .setApiBase("http://" + stripeMock.getHost() + ":" + stripeMock.getMappedPort(12111))
                 .setMaxNetworkRetries(0)
                 .build();
