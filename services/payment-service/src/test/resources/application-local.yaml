@@ -24,3 +24,9 @@ springdoc:
     oauth:
       clientId: swagger-ui
       usePkceWithAuthorizationCodeGrant: true
+
+# Mocks the endpoint for payments with stripe
+app:
+  payment:
+    stripe:
+      api-base: http://localhost:${wiremock.port}
