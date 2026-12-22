@@ -1,0 +1,60 @@
+name: contracts-avro
+
+# Rejects Avro schemas that would break events already published (ADR 0013).
+on:
+  pull_request:
+    paths:
+    - "contracts/avro/**"
+    - "scripts/avro-registry.py"
+    - "services/*/src/test/avro/**"
+    - "services/*/src/test/resources/avro/**"
+    - ".github/workflows/contracts-avro.yml"
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY_URL: http://localhost:8087
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    services:
+      registry:
+        image: apicurio/apicurio-registry:3.4.0 # same version and rule as infra/compose.yaml
+        env:
+          APICURIO_RULES_GLOBAL_COMPATIBILITY: BACKWARD_TRANSITIVE
+        ports: ["8087:8080", "9000:9000"]
+    steps:
+    - uses: actions/checkout@v7
+      with:
+          fetch-depth: 0 # every version of each schema is in the history
+
+    # SchemaRegistryIT uses this file as "what the script registers".
+    - name: Check the normalized test schemas
+      run: |
+        for schema in services/*/src/test/avro/*/*.avsc; do
+        [ -e "$schema" ] || continue
+        registered="${schema%%/src/test/avro/*}/src/test/resources/avro/$(basename "$schema" .avsc).registered.json"
+        ./scripts/avro-registry.py normalize "$schema" | diff "$registered" -
+        done
+
+    - name: Check names and folders
+      run: ./scripts/avro-registry.py check
+
+    - name: Wait for the registry
+      run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:9000/health/ready
+
+    # BACKWARD_TRANSITIVE compares with every previous version, so they are registered in order.
+    - name: Register the versions already in the target branch
+      env:
+          BASE: origin/${{ github.base_ref }}
+      run: |
+        for commit in $(git rev-list --reverse --first-parent "$BASE" -- contracts/avro); do
+        dir="$(mktemp -d)"
+        git archive "$commit" contracts/avro | tar -x -C "$dir" || continue
+        ./scripts/avro-registry.py register --url "$REGISTRY_URL" --dir "$dir/contracts/avro"
+        done
+
+    - name: Register the versions of this pull request
+      run: ./scripts/avro-registry.py register --url "$REGISTRY_URL"

@@ -6,6 +6,8 @@ psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<-EOSQL
   -- ./scripts/new-service.sh appends one role + schema per service below.
   CREATE ROLE keycloak_svc LOGIN PASSWORD '${KEYCLOAK_DB_PASSWORD}';
   CREATE SCHEMA keycloak_svc AUTHORIZATION keycloak_svc;
+  CREATE ROLE registry_svc LOGIN PASSWORD '${REGISTRY_DB_PASSWORD}';
+  CREATE SCHEMA registry_svc AUTHORIZATION registry_svc;
   CREATE ROLE catalog_svc LOGIN PASSWORD '${CATALOG_DB_PASSWORD}';
   CREATE SCHEMA catalog_svc AUTHORIZATION catalog_svc;
   CREATE ROLE order_svc LOGIN PASSWORD '${ORDER_DB_PASSWORD}';

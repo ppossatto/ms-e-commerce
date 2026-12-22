@@ -12,7 +12,7 @@ Topics are shared by all services and by ClickHouse, so names must be predictabl
 
 - Format: `<service>.<entity>-<event>.v<major>`, for example `order.order-created.v1`.
 - The event is in the past tense, in lowercase with hyphens.
-- Compatible schema changes keep the topic (rule `BACKWARD` in Apicurio). A breaking change creates `v2`.
+- Compatible schema changes keep the topic (rule `BACKWARD_TRANSITIVE` in Apicurio, see [0013](0013-schema-registry-and-avro.md)). A breaking change creates `v2`.
 - The message key is the id of the aggregate, for example the order id.
 - Events carry ids and the `sub`, never names, emails or addresses.
 

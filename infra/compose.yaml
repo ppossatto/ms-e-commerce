@@ -3,7 +3,8 @@
 #   docker compose up -d
 #
 # UIs:
-#   Kafka UI  http://localhost:8085
+#   Kafka UI  http://localhost:8085   (topics and Avro schemas)
+#   Apicurio  http://localhost:8087   (schema registry, API only: /apis)
 #   RustFS    http://localhost:9001   (S3 API on :9000)
 #   Mailpit   http://localhost:8025   (SMTP on :1025)
 #   Keycloak  http://localhost:8180   (admin user from .env)
@@ -15,13 +16,15 @@ services:
     image: postgres:18-alpine
     env_file: .env
     ports:
-      - "5432:5432"
+    - "5432:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql
-      # Runs only when the volume is empty: one role + schema per service.
-      - ./data/postgres/init:/docker-entrypoint-initdb.d:ro
+    - postgres-data:/var/lib/postgresql
+    # Runs only when the volume is empty: one role + schema per service.
+    - ./data/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -h: while the init scripts run, Postgres listens only on the Unix socket. Checking TCP
+      # keeps the container "unhealthy" until the roles and schemas exist.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -29,9 +32,9 @@ services:
   valkey:
     image: valkey/valkey:9.1-alpine
     ports:
-      - "6379:6379"
+    - "6379:6379"
     volumes:
-      - valkey-data:/data
+    - valkey-data:/data
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
@@ -43,7 +46,7 @@ services:
   kafka:
     image: apache/kafka:4.4.0
     ports:
-      - "9092:9092"
+    - "9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -63,36 +66,72 @@ services:
       timeout: 10s
       retries: 10
 
+  # Schema registry for the Avro events (ADR 0013). Tables live in the registry_svc schema.
+  # Services on the host use http://localhost:8087/apis/registry/v3.
+  apicurio:
+    image: apicurio/apicurio-registry:3.4.0
+    ports:
+    - "8087:8080"
+    environment:
+      APICURIO_STORAGE_KIND: sql
+      APICURIO_STORAGE_SQL_KIND: postgresql
+      APICURIO_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      APICURIO_DATASOURCE_USERNAME: registry_svc
+      APICURIO_DATASOURCE_PASSWORD: ${REGISTRY_DB_PASSWORD}
+      APICURIO_SQL_DB_SCHEMA: registry_svc
+      # The defaults (20 to 100 connections) could use every connection Postgres allows.
+      APICURIO_DATASOURCE_JDBC_INITIAL_SIZE: "2"
+      APICURIO_DATASOURCE_JDBC_MIN_SIZE: "2"
+      APICURIO_DATASOURCE_JDBC_MAX_SIZE: "10"
+      # Global rule: a new version must read the data of every previous version.
+      APICURIO_RULES_GLOBAL_COMPATIBILITY: BACKWARD_TRANSITIVE
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Health is on the management port. Only bash is used: the image may not have curl.
+      test:
+      - CMD
+      - bash
+      - -c
+      - exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   kafka-ui:
     image: kafbat/kafka-ui:v1.5.0
     ports:
-      - "8085:8080"
+    - "8085:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://apicurio:8080/apis/ccompat/v7
     depends_on:
       kafka:
         condition: service_healthy
+      apicurio:
+        condition: service_started
 
   # RustFS runs as UID 10001; this one-shot service fixes the volume ownership first.
   rustfs-perms:
     image: alpine:3.24
     command: ["chown", "-R", "10001:10001", "/data"]
     volumes:
-      - rustfs-data:/data
+    - rustfs-data:/data
 
   rustfs:
     image: rustfs/rustfs:1.0.4
     command: ["/data"]
     ports:
-      - "9000:9000"
-      - "9001:9001"
+    - "9000:9000"
+    - "9001:9001"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - rustfs-data:/data
+    - rustfs-data:/data
     depends_on:
       rustfs-perms:
         condition: service_completed_successfully
@@ -100,22 +139,22 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
-      - "8025:8025"
-      - "1025:1025"
+    - "8025:8025"
+    - "1025:1025"
 
   # Official Stripe API mock: validates requests against Stripe's OpenAPI spec and returns
   # fixed fixtures (stateless). payment-service uses it with STRIPE_API_BASE=http://localhost:12111.
   stripe-mock:
     image: stripe/stripe-mock:v0.206.0
     ports:
-      - "12111:12111"   # HTTP
-      - "12112:12112"   # HTTPS
+    - "12111:12111"   # HTTP
+    - "12112:12112"   # HTTPS
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     ports:
-      - "8180:8080"
+    - "8180:8080"
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
@@ -131,8 +170,8 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      # Any *.json realm export placed here is imported on startup.
-      - ./security/keycloak:/opt/keycloak/data/import:ro
+    # Any *.json realm export placed here is imported on startup.
+    - ./security/keycloak:/opt/keycloak/data/import:ro
 
 volumes:
   postgres-data:
