@@ -117,12 +117,15 @@ services:
     ports:
       - "8180:8080"
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
-      # Tokens always carry iss=http://localhost:8180/realms/<realm>, while containers
-      # can still reach Keycloak internally at http://keycloak:8080.
-      KC_HOSTNAME: http://localhost:8180
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      KC_DB_USERNAME: keycloak_svc
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_DB_SCHEMA: keycloak_svc
+      KC_DB_POOL_MAX_SIZE: "20"
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
       # Any *.json realm export placed here is imported on startup.
       - ./security/keycloak:/opt/keycloak/data/import:ro
