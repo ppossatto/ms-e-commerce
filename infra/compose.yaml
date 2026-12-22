@@ -16,11 +16,11 @@ services:
     image: postgres:18-alpine
     env_file: .env
     ports:
-    - "5432:5432"
+      - "5432:5432"
     volumes:
-    - postgres-data:/var/lib/postgresql
-    # Runs only when the volume is empty: one role + schema per service.
-    - ./data/postgres/init:/docker-entrypoint-initdb.d:ro
+      - postgres-data:/var/lib/postgresql
+      # Runs only when the volume is empty: one role + schema per service.
+      - ./data/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # -h: while the init scripts run, Postgres listens only on the Unix socket. Checking TCP
       # keeps the container "unhealthy" until the roles and schemas exist.
@@ -32,9 +32,9 @@ services:
   valkey:
     image: valkey/valkey:9.1-alpine
     ports:
-    - "6379:6379"
+      - "6379:6379"
     volumes:
-    - valkey-data:/data
+      - valkey-data:/data
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
@@ -46,7 +46,7 @@ services:
   kafka:
     image: apache/kafka:4.4.0
     ports:
-    - "9092:9092"
+      - "9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -71,7 +71,7 @@ services:
   apicurio:
     image: apicurio/apicurio-registry:3.4.0
     ports:
-    - "8087:8080"
+      - "8087:8080"
     environment:
       APICURIO_STORAGE_KIND: sql
       APICURIO_STORAGE_SQL_KIND: postgresql
@@ -91,10 +91,10 @@ services:
     healthcheck:
       # Health is on the management port. Only bash is used: the image may not have curl.
       test:
-      - CMD
-      - bash
-      - -c
-      - exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && read -r line <&3 && [[ $$line == *200* ]]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -102,7 +102,7 @@ services:
   kafka-ui:
     image: kafbat/kafka-ui:v1.5.0
     ports:
-    - "8085:8080"
+      - "8085:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
@@ -118,20 +118,20 @@ services:
     image: alpine:3.24
     command: ["chown", "-R", "10001:10001", "/data"]
     volumes:
-    - rustfs-data:/data
+      - rustfs-data:/data
 
   rustfs:
     image: rustfs/rustfs:1.0.4
     command: ["/data"]
     ports:
-    - "9000:9000"
-    - "9001:9001"
+      - "9000:9000"
+      - "9001:9001"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
       RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-    - rustfs-data:/data
+      - rustfs-data:/data
     depends_on:
       rustfs-perms:
         condition: service_completed_successfully
@@ -139,22 +139,22 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
-    - "8025:8025"
-    - "1025:1025"
+      - "8025:8025"
+      - "1025:1025"
 
   # Official Stripe API mock: validates requests against Stripe's OpenAPI spec and returns
   # fixed fixtures (stateless). payment-service uses it with STRIPE_API_BASE=http://localhost:12111.
   stripe-mock:
     image: stripe/stripe-mock:v0.206.0
     ports:
-    - "12111:12111"   # HTTP
-    - "12112:12112"   # HTTPS
+      - "12111:12111"   # HTTP
+      - "12112:12112"   # HTTPS
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     ports:
-    - "8180:8080"
+      - "8180:8080"
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
@@ -170,8 +170,8 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-    # Any *.json realm export placed here is imported on startup.
-    - ./security/keycloak:/opt/keycloak/data/import:ro
+      # Any *.json realm export placed here is imported on startup.
+      - ./security/keycloak:/opt/keycloak/data/import:ro
 
 volumes:
   postgres-data:
