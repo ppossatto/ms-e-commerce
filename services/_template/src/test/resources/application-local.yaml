@@ -3,7 +3,24 @@
 wiremock:
   port: 8089
 
+# Only this profile registers schemas by itself, so events can be tried before they are merged.
+spring:
+  kafka:
+    properties:
+      apicurio.registry.auto-register: true
+      # One self-contained schema per event, as in contracts/avro (no separate nested types).
+      apicurio.registry.dereference-schema: true
+
 # Point every outbound client to WireMock. Add one entry per external dependency.
 clients:
   catalog:
     base-url: http://localhost:${wiremock.port}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    oauth:
+      clientId: swagger-ui
+      usePkceWithAuthorizationCodeGrant: true

@@ -24,7 +24,9 @@ class ArchitectureTest {
                     BASE + ".adapter..",
                     BASE + ".config..",
                     "org.springframework..",
-                    "jakarta..");
+                    "jakarta..",
+                    "org.apache.avro..",
+                    "com.ppossatto.events..");
 
     @ArchTest
     static final ArchRule applicationDoesNotKnowAdaptersOrFrameworks = noClasses()
@@ -32,7 +34,13 @@ class ArchitectureTest {
             .resideInAPackage(BASE + ".application..")
             .should()
             .dependOnClassesThat()
-            .resideInAnyPackage(BASE + ".adapter..", BASE + ".config..", "org.springframework..", "jakarta..");
+            .resideInAnyPackage(
+                    BASE + ".adapter..",
+                    BASE + ".config..",
+                    "org.springframework..",
+                    "jakarta..",
+                    "org.apache.avro..",
+                    "com.ppossatto.events..");
 
     @ArchTest
     static final ArchRule inboundAdaptersDoNotUseOutboundAdapters = noClasses()

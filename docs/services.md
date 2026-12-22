@@ -9,6 +9,7 @@ and how to bring later template changes into services that already exist.
 - [The template](#the-template)
 - [Creating a service](#creating-a-service)
 - [Running a service locally](#running-a-service-locally)
+- [Avro events](#avro-events)
 - [CI and container images](#ci-and-container-images)
 - [Changing the template](#changing-the-template)
 - [Syncing existing services](#syncing-existing-services)
@@ -64,8 +65,8 @@ com.ppossatto.<pkg>/
 
 `ArchitectureTest` (ArchUnit) enforces these rules on every build:
 
-- `domain` does not depend on `application`, `adapter`, `config`, Spring or Jakarta
-- `application` does not depend on `adapter`, `config`, Spring or Jakarta
+- `domain` does not depend on `application`, `adapter`, `config`, Spring, Jakarta or Avro events
+- `application` does not depend on `adapter`, `config`, Spring, Jakarta or Avro events
 - inbound and outbound adapters do not depend on each other
 - adapters reach the core only through ports, never through `application`
 
@@ -78,11 +79,12 @@ com.ppossatto.<pkg>/
 | Keycloak JWT validation, realm roles as `ROLE_*` | `config/SecurityConfig.java` + `spring.security.oauth2.resourceserver.jwt.*` |
 | Connection settings (Postgres, mail, Valkey, Kafka, RustFS) | `application.yaml`, overridable through environment variables |
 | Kafka topic names | `application.yaml` → `app.kafka.topics` |
+| Avro serializer and deserializer with the schema registry | `application.yaml` → `spring.kafka`, checked by `SchemaRegistryIT` |
 | WireMock for external APIs in the `local` profile | `src/test/java/.../local/`, `src/test/resources/application-local.yaml`, `src/test/resources/wiremock/` |
 | Unit, integration and architecture tests | `src/test/java/...` |
 | Container image | `Dockerfile` |
 
-Build plugins and test dependencies shared by all services live in `build-parent/pom.xml`,
+Build plugins and dependencies shared by all services live in `build-parent/pom.xml`,
 not in the template. A change there applies to every service immediately, with no sync needed.
 
 ## Creating a service
@@ -166,6 +168,7 @@ docker compose up -d
 | Postgres | `localhost:5432` | – |
 | Valkey | `localhost:6379` | – |
 | Kafka | `localhost:9092` (containers: `kafka:29092`) | Kafka UI: http://localhost:8085 |
+| Apicurio (schema registry) | `localhost:8087` (containers: `apicurio:8080`) | schemas in Kafka UI |
 | RustFS (S3) | `localhost:9000` | http://localhost:9001 |
 | Mailpit (SMTP) | `localhost:1025` | http://localhost:8025 |
 | Keycloak | `localhost:8180` | http://localhost:8180 |
@@ -203,11 +206,30 @@ Every connection setting has a local default and can be overridden:
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` |
 | `VALKEY_URL` | `redis://localhost:6379` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
+| `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
 
 When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` to the internal address
 (`http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs`) and keep
 `KEYCLOAK_ISSUER_URI` on the public one. The issuer must match the `iss` claim of the tokens.
+
+## Avro events
+
+The rules are in [ADR 0013](adr/0013-schema-registry-and-avro.md). To add or change an event:
+
+1. Create or edit `contracts/avro/<service>/<topic>.avsc`, for example
+   `contracts/avro/order/order.order-created.v1.avsc`, with the namespace `com.ppossatto.events.order.v1`.
+   Define nested types inside the same file. A new field needs a default.
+2. Check it against the local registry:
+   ```bash
+   ./scripts/avro-registry.py register --url http://localhost:8087
+   ```
+3. Build the service. `mvn generate-sources` creates the classes in `target/generated-sources/avro`.
+   Use them only in `adapter/in/messaging` and `adapter/out/messaging`.
+
+In a pull request, the `contracts-avro` workflow rejects incompatible schemas. In the `local`
+profile a service registers its schemas by itself. In any other environment they must be
+registered first, with the same script.
 
 ## CI and container images
 
@@ -378,6 +400,9 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | Many conflicts in one sync | The service diverged a lot in that file. Resolve them once: the next sync starts from the new base. |
 | A synced file brought back example code | That file is missing from `EXAMPLE_FILES_REGEX`. Add it, discard the sync and run it again. |
 | New service has no database schema | `01-schemas.sh` runs only on an empty volume. Run its SQL lines manually or recreate the volume. |
+| `Could not resolve artifact reference by content` when publishing | The schema is not registered. Run `./scripts/avro-registry.py register --url <registry>`. |
+| `REJECTED ... HTTP 409` | The schema cannot read events of an earlier version. Add a default to the new field or create a `v2` topic. Locally, a rejected experiment can also be a version you registered before: use another topic name or delete the subject. |
+| Apicurio does not start: `password authentication failed for user "registry_svc"` | The volume is older than the role. Run the two `registry_svc` lines of `01-schemas.sh` manually or recreate the volume. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
 | Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `<organization>_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
