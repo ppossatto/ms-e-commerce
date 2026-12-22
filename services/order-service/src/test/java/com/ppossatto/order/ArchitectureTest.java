@@ -42,13 +42,15 @@ class ArchitectureTest {
                     "org.apache.avro..",
                     "com.ppossatto.events..");
 
+    // allowEmptyShould: a service may not have inbound or outbound adapters yet.
     @ArchTest
     static final ArchRule inboundAdaptersDoNotUseOutboundAdapters = noClasses()
             .that()
             .resideInAPackage(BASE + ".adapter.in..")
             .should()
             .dependOnClassesThat()
-            .resideInAPackage(BASE + ".adapter.out..");
+            .resideInAPackage(BASE + ".adapter.out..")
+            .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule outboundAdaptersDoNotUseInboundAdapters = noClasses()
@@ -56,7 +58,8 @@ class ArchitectureTest {
             .resideInAPackage(BASE + ".adapter.out..")
             .should()
             .dependOnClassesThat()
-            .resideInAPackage(BASE + ".adapter.in..");
+            .resideInAPackage(BASE + ".adapter.in..")
+            .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule adaptersTalkToDomainThroughPorts = noClasses()
