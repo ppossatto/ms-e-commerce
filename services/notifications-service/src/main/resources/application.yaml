@@ -45,8 +45,31 @@ spring:
   data:
     redis: # spring-boot-starter-data-redis (Valkey speaks the Redis protocol)
       url: ${VALKEY_URL:redis://localhost:6379}
-  kafka: # spring-kafka
+  kafka: # Avro events in the Confluent wire format (ADR 0013)
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.apicurio.registry.serde.avro.AvroKafkaSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # A message that cannot be read goes to the error handler instead of blocking the partition.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring:
+          deserializer:
+            value:
+              delegate:
+                class: io.apicurio.registry.serde.avro.AvroKafkaDeserializer
+    properties: # used by producers and consumers
+      apicurio.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8087/apis/registry/v3}
+      # Payload = 0x00 + 4-byte content id + Avro binary. Nothing in the headers.
+      apicurio.registry.headers.enabled: false
+      apicurio.registry.use-id: contentId
+      # The schema must already be registered (scripts/avro-registry.py). Only "local" registers by itself.
+      apicurio.registry.auto-register: false
+      apicurio.registry.canonicalize: true
+      # Deserialize to the generated classes instead of GenericRecord.
+      apicurio.registry.use-specific-avro-reader: true
 
 # Application-specific properties (no Spring Boot equivalent).
 app:
