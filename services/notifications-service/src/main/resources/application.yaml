@@ -71,6 +71,15 @@ spring:
       # Deserialize to the generated classes instead of GenericRecord.
       apicurio.registry.use-specific-avro-reader: true
 
+  # Other services are called only through gRPC (ADR 0014). One channel per service.
+  grpc:
+    client:
+      channel:
+        catalog:
+          target: ${CATALOG_GRPC_TARGET:static://localhost:9081}
+          default:
+            deadline: 2s # without it, a call waits forever for a service that does not answer
+
 # Application-specific properties (no Spring Boot equivalent).
 app:
   storage:
@@ -80,10 +89,6 @@ app:
     # One entry per topic the service produces or consumes, e.g.:
     #   item-created: notifications.item-created.v1
     topics: {}
-
-clients:
-  catalog:
-    base-url: ${CATALOG_BASE_URL:http://localhost:8081}
 
 management:
   endpoints:

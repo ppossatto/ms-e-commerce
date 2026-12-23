@@ -26,7 +26,10 @@ class ArchitectureTest {
                     "org.springframework..",
                     "jakarta..",
                     "org.apache.avro..",
-                    "com.ppossatto.events..");
+                    "com.ppossatto.events..",
+                    "io.grpc..",
+                    "com.google.protobuf..",
+                    "com.ppossatto.grpc..");
 
     @ArchTest
     static final ArchRule applicationDoesNotKnowAdaptersOrFrameworks = noClasses()
@@ -40,7 +43,10 @@ class ArchitectureTest {
                     "org.springframework..",
                     "jakarta..",
                     "org.apache.avro..",
-                    "com.ppossatto.events..");
+                    "com.ppossatto.events..",
+                    "io.grpc..",
+                    "com.google.protobuf..",
+                    "com.ppossatto.grpc..");
 
     // allowEmptyShould: a service may not have inbound or outbound adapters yet.
     @ArchTest
@@ -68,4 +74,17 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage(BASE + ".application..");
+
+    /** Other services are called only through gRPC. HTTP clients are only for third-party APIs. */
+    @ArchTest
+    static final ArchRule httpClientsAreOnlyForThirdPartyApis = noClasses()
+            .that()
+            .resideOutsideOfPackage(BASE + ".adapter.out.thirdparty..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage(
+                    "org.springframework.web.client..",
+                    "org.springframework.web.service..",
+                    "org.springframework.web.reactive.function.client..",
+                    "java.net.http..");
 }
