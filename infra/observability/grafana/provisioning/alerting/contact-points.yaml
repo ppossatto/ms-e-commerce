@@ -11,4 +11,4 @@ contactPoints:
           url: $NTFY_ALERTS_URL
           httpMethod: POST
           title: "{{ .CommonLabels.alertname }}"
-          message: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'
+          message: '{{ range .Alerts }}{{ if eq .Status "resolved" }}Resolved: {{ end }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'

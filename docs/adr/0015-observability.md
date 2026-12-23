@@ -1,4 +1,3 @@
-# 0015-observability
 # 0015. Observability
 
 - **Status:** Accepted

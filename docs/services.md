@@ -487,7 +487,7 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | `contracts-api` fails | The change breaks the consumers of the contract. Create a `v2` or keep the old field. |
 | `UNAVAILABLE` or `DEADLINE_EXCEEDED` when calling another service | Check the channel target (`<SERVICE>_GRPC_TARGET`) and that the service is running. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
-| A target is `down` in http://localhost:9090/targets but the service is running | On Linux, the firewall can block the containers from reaching the host. Allow the Docker networks to ports 8081-8086. |
+| A target is `down` in http://localhost:9090/targets but the service is running | On Linux, the firewall can block the containers from reaching the host. Allow the Docker networks: `sudo ufw allow from 172.16.0.0/12 to any port 8081:8086 proto tcp`. |
 | No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |
 | `Failed to export` in the logs of a service | The endpoint is set but the collector is not running. The service keeps working. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |

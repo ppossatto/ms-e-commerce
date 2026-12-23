@@ -17,6 +17,11 @@ spring:
         catalog:
           target: in-process:catalog
 
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+
 springdoc:
   api-docs:
     enabled: true

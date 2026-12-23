@@ -1,3 +1,6 @@
+server:
+  port: 8082
+
 spring:
   application:
     name: order-service
@@ -59,6 +62,11 @@ spring:
       apicurio.registry.canonicalize: true
       # Deserialize to the generated classes instead of GenericRecord.
       apicurio.registry.use-specific-avro-reader: true
+    # The trace continues in the consumer of the event.
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
 
   # Other services are called only through gRPC (ADR 0014). One channel per service.
   grpc:
@@ -84,3 +92,18 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+  # Traces and logs are exported only when OTEL_EXPORTER_OTLP_ENDPOINT is set (ADR 0015).
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  otlp:
+    metrics:
+      export:
+        enabled: false # Prometheus reads the metrics from /actuator/prometheus
+  observations:
+    enable:
+      spring.security: false # one span per security filter: noise
+
+# Database spans: one per query, without the parameter values.
+jdbc:
+  includes: query
