@@ -17,7 +17,7 @@ scrape_configs:
       - targets: ["host.docker.internal:8084"]
         labels: { service: notifications-service }
 
-  # CPU and memory of the machine
+  # CPU, memory and disks of the machine
   - job_name: node
     static_configs:
       - targets: ["node-exporter:9100"]

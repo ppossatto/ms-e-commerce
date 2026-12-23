@@ -17,7 +17,7 @@ Each tool has one role:
 | Metrics | Prometheus reads `/actuator/prometheus` of each service | Prometheus |
 | Traces | service → OTLP → OpenTelemetry Collector | Tempo |
 | Logs | service → OTLP → OpenTelemetry Collector | Loki |
-| CPU and memory | node_exporter (machine) and cAdvisor (containers), read by Prometheus | Prometheus |
+| CPU, memory and disk | node_exporter (machine) and cAdvisor (containers, no disk), read by Prometheus | Prometheus |
 
 Grafana shows everything and sends the alerts to ntfy.
 
@@ -38,6 +38,7 @@ Alerts, in `infra/observability/grafana/provisioning/alerting/rules.yaml`:
 | HTTP 5xx | more than 5% of the requests of a service | 5 min |
 | CPU, machine or container | more than 80% | 5 min |
 | Memory, machine or container | more than 85% | 5 min |
+| Disk, machine | more than 85% used | 10 min |
 
 For a container, the percentage is of its own limit, or of the machine when it has no limit.
 
