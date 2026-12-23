@@ -1,0 +1,657 @@
+openapi: 3.0.3
+info:
+  title: Catalog API
+  version: 1.0.0
+  description: |
+    Products of the store.
+
+    - Amounts are integers in cents.
+    - Errors are `application/problem+json`. Every one carries a `traceId`.
+    - `401` and `403` have no body.
+servers:
+- url: /
+tags:
+- name: Products
+  description: Storefront. Only `ACTIVE` products, without login.
+- name: Admin products
+  description: Every product. Needs the `admin` role.
+
+paths:
+  /api/v1/products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: Search and list products
+      x-stability-level: draft
+      security: []
+      parameters:
+      - name: q
+        in: query
+        description: Text to find in the name or the description
+        schema: { type: string, maxLength: 100 }
+        example: headphones
+      - name: categoryId
+        in: query
+        description: One or more categories. A parent category includes its subcategories.
+        schema:
+            type: array
+            maxItems: 50
+            items: { type: string, format: uuid }
+        example: [0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11]
+      - name: minPrice
+        in: query
+        description: In cents
+        schema: { type: integer, format: int64, minimum: 0 }
+        example: 1000
+      - name: maxPrice
+        in: query
+        description: In cents
+        schema: { type: integer, format: int64, minimum: 0 }
+        example: 50000
+      - name: minRating
+        in: query
+        description: Average rating, from 1 to 5. It leaves out products without reviews.
+        schema: { type: integer, minimum: 1, maximum: 5 }
+        example: 4
+      - name: inStock
+        in: query
+        description: "`true` returns only products in stock"
+        schema: { type: boolean, default: false }
+      - name: sort
+        in: query
+        description: "`RELEVANCE` without `q` is the same as `NEWEST`"
+        schema:
+            allOf:
+            - $ref: "#/components/schemas/ProductSort"
+            default: RELEVANCE
+      - $ref: "#/components/parameters/Page"
+      - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: A page of products. Empty when nothing matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductPage" }
+              example:
+                items:
+                - id: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+                  name: Wireless headphones
+                  price: { amount: 9990, currency: EUR }
+                  imageUrl: https://images.example.com/products/5d0c7a52/1.webp
+                  inStock: true
+                  ratingAverage: 4.5
+                  reviewCount: 128
+                page: 0
+                size: 20
+                totalItems: 1
+                totalPages: 1
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/products/{productId}:
+    parameters:
+    - $ref: "#/components/parameters/ProductId"
+    get:
+      tags: [Products]
+      operationId: getProduct
+      summary: Product page
+      x-stability-level: draft
+      security: []
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+              example:
+                id: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+                name: Wireless headphones
+                description: Bluetooth headphones with noise cancelling.
+                category: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                price: { amount: 9990, currency: EUR }
+                images:
+                - id: 8a1e4b0c-5a57-4a65-8f0b-0c6d1f2e3a01
+                  url: https://images.example.com/products/5d0c7a52/1.webp
+                  position: 0
+                inStock: true
+                ratingAverage: 4.5
+                reviewCount: 128
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/products:
+    get:
+      tags: [Admin products]
+      operationId: listAdminProducts
+      summary: Search and list products of any status
+      description: Newest first
+      x-stability-level: draft
+      parameters:
+      - name: q
+        in: query
+        description: Text to find in the name or the SKU
+        schema: { type: string, maxLength: 100 }
+        example: SKU-0001
+      - name: categoryId
+        in: query
+        description: A parent category includes its subcategories
+        schema: { type: string, format: uuid }
+        example: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+      - name: status
+        in: query
+        schema: { $ref: "#/components/schemas/ProductStatus" }
+        example: DRAFT
+      - $ref: "#/components/parameters/Page"
+      - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: A page of products. Empty when nothing matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminProductPage" }
+              example:
+                items:
+                - id: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+                  sku: SKU-0001
+                  name: Wireless headphones
+                  category: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                  price: { amount: 9990, currency: EUR }
+                  stock: { onHand: 25, reserved: 2, available: 23 }
+                  status: ACTIVE
+                  imageUrl: https://images.example.com/products/5d0c7a52/1.webp
+                page: 0
+                size: 20
+                totalItems: 1
+                totalPages: 1
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Admin products]
+      operationId: createProduct
+      summary: Create a product
+      description: It starts as `DRAFT`, because an `ACTIVE` product needs at least one image.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProductRequest" }
+            example:
+              sku: SKU-0001
+              name: Wireless headphones
+              description: Bluetooth headphones with noise cancelling.
+              categoryId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+              price: { amount: 9990, currency: EUR }
+              stockOnHand: 25
+      responses:
+        "201":
+          description: Created
+          headers:
+            Location:
+              description: URL of the new product
+              schema: { type: string, format: uri-reference }
+              example: /api/v1/admin/products/5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminProduct" }
+              example:
+                id: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+                sku: SKU-0001
+                name: Wireless headphones
+                description: Bluetooth headphones with noise cancelling.
+                category: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                price: { amount: 9990, currency: EUR }
+                stock: { onHand: 25, reserved: 0, available: 25 }
+                status: DRAFT
+                images: []
+                version: 0
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Another product of the same seller has this SKU
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: "SKU already in use: SKU-0001"
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422":
+          description: The category does not exist, or the currency is not EUR
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: The category does not exist
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/products/{productId}:
+    parameters:
+    - $ref: "#/components/parameters/ProductId"
+    get:
+      tags: [Admin products]
+      operationId: getAdminProduct
+      summary: Product of any status, for the edit form
+      x-stability-level: draft
+      responses:
+        "200": { $ref: "#/components/responses/AdminProduct" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    put:
+      tags: [Admin products]
+      operationId: updateProduct
+      summary: Replace the data, the status and the stock of a product
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateProductRequest" }
+            example:
+              sku: SKU-0001
+              name: Wireless headphones
+              description: Bluetooth headphones with noise cancelling.
+              categoryId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+              price: { amount: 8990, currency: EUR }
+              stockOnHand: 25
+              status: ACTIVE
+              version: 3
+      responses:
+        "200": { $ref: "#/components/responses/AdminProduct" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The product changed after it was read (old `version`), or the SKU is already in use
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: The product was changed by someone else. Read it again.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422":
+          description: |
+            `ACTIVE` without images, stock below the reserved units, unknown category, or a currency other than EUR
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: An active product needs at least one image
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    delete:
+      tags: [Admin products]
+      operationId: deleteProduct
+      summary: Remove a product from every list
+      description: The orders that contain it do not change. Its SKU stays reserved.
+      x-stability-level: draft
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/products/{productId}/images:
+    parameters:
+    - $ref: "#/components/parameters/ProductId"
+    post:
+      tags: [Admin products]
+      operationId: addProductImage
+      summary: Add an image after the current ones
+      description: JPEG, PNG or WebP, up to 5 MB, up to 5 images per product. The first one is the main image.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductImage" }
+              example:
+                id: 8a1e4b0c-5a57-4a65-8f0b-0c6d1f2e3a01
+                url: https://images.example.com/products/5d0c7a52/1.webp
+                position: 0
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: The file is larger than 5 MB
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 413
+                title: Content Too Large
+                detail: Maximum upload size exceeded
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422":
+          description: The content is not JPEG, PNG or WebP, or the product already has 5 images
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: A product can have up to 5 images
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/products/{productId}/images/{imageId}:
+    parameters:
+    - $ref: "#/components/parameters/ProductId"
+    - name: imageId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 8a1e4b0c-5a57-4a65-8f0b-0c6d1f2e3a01
+    delete:
+      tags: [Admin products]
+      operationId: deleteProductImage
+      summary: Remove an image
+      x-stability-level: draft
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: It is the last image of an `ACTIVE` product. Nothing is deleted.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: An active product needs at least one image
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+# Operations are protected unless they declare "security: []".
+security:
+- keycloak: []
+
+components:
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      description: Login of the local Keycloak, used by Swagger UI
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8180/realms/ppossatto/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/ppossatto/protocol/openid-connect/token
+          scopes: {}
+
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+    Page:
+      name: page
+      in: query
+      description: Page number, from 0
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      description: Items per page
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    AdminProduct:
+      description: The product
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminProduct" }
+          example:
+            id: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+            sku: SKU-0001
+            name: Wireless headphones
+            description: Bluetooth headphones with noise cancelling.
+            category: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+            price: { amount: 9990, currency: EUR }
+            stock: { onHand: 25, reserved: 2, available: 23 }
+            status: ACTIVE
+            images:
+            - id: 8a1e4b0c-5a57-4a65-8f0b-0c6d1f2e3a01
+              url: https://images.example.com/products/5d0c7a52/1.webp
+              position: 0
+            version: 3
+    BadRequest:
+      description: The request cannot be read, or a value is missing or out of range
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 400
+            title: Bad Request
+            detail: Invalid request content.
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    Unauthorized:
+      description: No token, or it is not valid. No body.
+    Forbidden:
+      description: The user does not have the `admin` role. No body.
+    NotFound:
+      description: It does not exist, or it is not visible to the caller
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 404
+            title: Not Found
+            detail: Product not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ServerError:
+      description: "`500` internal, `502`, `503` or `504` when a dependency failed (ADR 0016)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 503
+            title: Dependency unavailable
+            source: dependency
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+
+  schemas:
+    ProductPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ProductSummary" }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    ProductSummary:
+      type: object
+      required: [id, name, price, imageUrl, inStock, reviewCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { $ref: "#/components/schemas/Money" }
+        imageUrl: { type: string, format: uri, description: Main image }
+        inStock: { type: boolean }
+        ratingAverage: { $ref: "#/components/schemas/RatingAverage" }
+        reviewCount: { type: integer }
+
+    Product:
+      type: object
+      required: [id, name, description, category, price, images, inStock, reviewCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        category: { $ref: "#/components/schemas/CategorySummary" }
+        price: { $ref: "#/components/schemas/Money" }
+        images:
+          type: array
+          description: In order. The first one is the main image.
+          items: { $ref: "#/components/schemas/ProductImage" }
+        inStock: { type: boolean }
+        ratingAverage: { $ref: "#/components/schemas/RatingAverage" }
+        reviewCount: { type: integer }
+
+    AdminProductPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminProductSummary" }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    AdminProductSummary:
+      type: object
+      required: [id, sku, name, category, price, stock, status]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        category: { $ref: "#/components/schemas/CategorySummary" }
+        price: { $ref: "#/components/schemas/Money" }
+        stock: { $ref: "#/components/schemas/Stock" }
+        status: { $ref: "#/components/schemas/ProductStatus" }
+        imageUrl: { type: string, format: uri, description: Main image. Absent when the product has no images. }
+
+    AdminProduct:
+      type: object
+      required: [id, sku, name, description, category, price, stock, status, images, version]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        description: { type: string }
+        category: { $ref: "#/components/schemas/CategorySummary" }
+        price: { $ref: "#/components/schemas/Money" }
+        stock: { $ref: "#/components/schemas/Stock" }
+        status: { $ref: "#/components/schemas/ProductStatus" }
+        images:
+          type: array
+          description: In order. The first one is the main image.
+          items: { $ref: "#/components/schemas/ProductImage" }
+        version: { type: integer, format: int64, description: Send it back in the next update }
+
+    CreateProductRequest:
+      type: object
+      required: [sku, name, description, categoryId, price, stockOnHand]
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        categoryId: { type: string, format: uuid }
+        price: { $ref: "#/components/schemas/Money" }
+        stockOnHand: { type: integer, minimum: 0, description: Units in the warehouse }
+
+    UpdateProductRequest:
+      type: object
+      required: [sku, name, description, categoryId, price, stockOnHand, status, version]
+      properties:
+        sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 5000 }
+        categoryId: { type: string, format: uuid }
+        price: { $ref: "#/components/schemas/Money" }
+        stockOnHand: { type: integer, minimum: 0, description: Units in the warehouse. Never below the reserved ones. }
+        status: { $ref: "#/components/schemas/EditableProductStatus" }
+        version: { type: integer, format: int64, description: The one received when the product was read }
+
+    ProductStatus:
+      type: string
+      description: "`HIDDEN` is set by an admin (ADR 0011)"
+      enum: [DRAFT, ACTIVE, HIDDEN]
+
+    EditableProductStatus:
+      type: string
+      enum: [DRAFT, ACTIVE]
+
+    ProductSort:
+      type: string
+      enum: [RELEVANCE, NEWEST, PRICE_ASC, PRICE_DESC, RATING]
+
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: integer, format: int64, minimum: 0, description: In cents }
+        currency: { type: string, pattern: "^[A-Z]{3}$", description: ISO 4217. V1 accepts only EUR. }
+
+    Stock:
+      type: object
+      required: [onHand, reserved, available]
+      properties:
+        onHand: { type: integer, description: Units in the warehouse }
+        reserved: { type: integer, description: Units of orders not paid yet }
+        available: { type: integer, description: "`onHand - reserved`" }
+
+    ProductImage:
+      type: object
+      required: [id, url, position]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string, format: uri }
+        position: { type: integer, description: 0 is the main image }
+
+    CategorySummary:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+
+    RatingAverage:
+      type: number
+      format: double
+      minimum: 1
+      maximum: 5
+      description: Absent while the product has no reviews
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457
+      required: [status, title]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        traceId: { type: string, description: Identifies the request in the logs and traces }
+        source: { type: string, description: "Only in 5xx: `internal` or `dependency`" }
+        dependency: { type: string, description: "Only in 5xx, never in PROD: what failed" }

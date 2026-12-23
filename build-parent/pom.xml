@@ -65,7 +65,7 @@
     <sonar.organization>ppossatto</sonar.organization>
     <sonar.projectKey>${sonar.organization}_${project.artifactId}</sonar.projectKey>
     <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
-    <openapi-generator-maven-plugin.version>7.27.0</openapi-generator-maven-plugin.version>
+    <openapi-generator-maven-plugin.version>7.28.0</openapi-generator-maven-plugin.version>
   </properties>
 
   <!-- ================= Versions (opt-in: a service declares it if needed) ================= -->
@@ -95,6 +95,12 @@
         <groupId>io.apicurio</groupId>
         <artifactId>apicurio-registry-avro-serde-kafka</artifactId>
         <version>${apicurio-registry.version}</version>
+      </dependency>
+      <!-- Swagger UI, only for services with a REST contract -->
+      <dependency>
+        <groupId>org.springdoc</groupId>
+        <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        <version>${springdoc.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
@@ -188,11 +194,6 @@
       <artifactId>archunit-junit5</artifactId>
       <version>${archunit.version}</version>
       <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springdoc</groupId>
-      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-      <version>${springdoc.version}</version>
     </dependency>
   </dependencies>
 
@@ -403,12 +404,28 @@
               <goals><goal>generate</goal></goals>
               <configuration>
                 <generatorName>spring</generatorName>
+                <!-- Only the interfaces (one per tag) and the models (records) -->
+                <generateSupportingFiles>false</generateSupportingFiles>
+                <schemaMappings>
+                  <schemaMapping>ProblemDetail=org.springframework.http.ProblemDetail</schemaMapping>
+                </schemaMappings>
                 <configOptions>
                   <interfaceOnly>true</interfaceOnly>
-                  <useJakartaEe>true</useJakartaEe>
-                  <useTags>true</useTags>
-                  <openApiNullable>false</openApiNullable>
                   <skipDefaultInterface>true</skipDefaultInterface>
+                  <useTags>true</useTags>
+                  <useSpringBoot4>true</useSpringBoot4>
+                  <useJackson3>true</useJackson3>
+                  <useRecords>true</useRecords>
+                  <useJspecify>true</useJspecify>
+                  <openApiNullable>false</openApiNullable>
+                  <!-- Invalid parameters answer 400. With @Validated on the interface they would be a 500. -->
+                  <useSpringBuiltInValidation>true</useSpringBuiltInValidation>
+                  <!-- An optional property without value is left out, not sent as null -->
+                  <generateJsonIncludeAnnotations>true</generateJsonIncludeAnnotations>
+                  <!-- Swagger UI reads the contract, so the code needs no Swagger annotations -->
+                  <documentationProvider>none</documentationProvider>
+                  <annotationLibrary>none</annotationLibrary>
+                  <hideGenerationTimestamp>true</hideGenerationTimestamp>
                 </configOptions>
               </configuration>
             </execution>
