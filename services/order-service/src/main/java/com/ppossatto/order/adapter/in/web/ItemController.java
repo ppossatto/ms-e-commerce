@@ -1,5 +1,6 @@
 package com.ppossatto.order.adapter.in.web;
 
+import com.ppossatto.order.domain.model.CatalogUnavailableException;
 import com.ppossatto.order.domain.model.Item;
 import com.ppossatto.order.domain.model.ItemNotInCatalogException;
 import com.ppossatto.order.domain.port.in.CreateItemUseCase;
@@ -50,6 +51,11 @@ class ItemController {
     @ExceptionHandler(ItemNotInCatalogException.class)
     ProblemDetail handleNotInCatalog(ItemNotInCatalogException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(422), ex.getMessage());
+    }
+
+    @ExceptionHandler(CatalogUnavailableException.class)
+    ProblemDetail handleCatalogUnavailable(CatalogUnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(503), ex.getMessage());
     }
 
     record CreateItemRequest(@NotBlank String sku, @NotBlank String name) {}

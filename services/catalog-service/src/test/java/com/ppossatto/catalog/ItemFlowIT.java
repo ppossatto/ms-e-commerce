@@ -1,5 +1,6 @@
 package com.ppossatto.catalog;
 
+import static com.ppossatto.catalog.fake.FakeCatalogServer.UNAVAILABLE_SKU;
 import static com.ppossatto.catalog.fake.FakeCatalogServer.UNKNOWN_SKU;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -58,6 +59,11 @@ class ItemFlowIT {
     @Test
     void rejectsAnItemThatIsNotInTheCatalog() {
         assertThat(createItem(UNKNOWN_SKU)).hasStatus(422);
+    }
+
+    @Test
+    void answers503WhenTheCatalogIsNotAvailable() {
+        assertThat(createItem(UNAVAILABLE_SKU)).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     private MvcTestResult createItem(String sku) {
