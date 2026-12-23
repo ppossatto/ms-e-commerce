@@ -1,0 +1,20 @@
+// Contract of the Item/Catalog example in services/_template. No real service implements it.
+syntax = "proto3";
+
+package ppossatto.example.v1;
+
+option java_multiple_files = true;
+option java_package = "com.ppossatto.grpc.example.v1";
+
+service ItemCatalogService {
+  // Tells whether the catalog has a product with the given SKU.
+  rpc CheckSku(CheckSkuRequest) returns (CheckSkuResponse);
+}
+
+message CheckSkuRequest {
+  string sku = 1;
+}
+
+message CheckSkuResponse {
+  bool exists = 1;
+}
