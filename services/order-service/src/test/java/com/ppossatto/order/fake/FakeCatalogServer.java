@@ -4,6 +4,7 @@ import com.ppossatto.grpc.example.v1.CheckSkuRequest;
 import com.ppossatto.grpc.example.v1.CheckSkuResponse;
 import com.ppossatto.grpc.example.v1.ItemCatalogServiceGrpc.ItemCatalogServiceImplBase;
 import io.grpc.Server;
+import io.grpc.Status;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.util.List;
@@ -24,6 +25,9 @@ public class FakeCatalogServer {
     /** The catalog has every SKU except this one. */
     public static final String UNKNOWN_SKU = "SKU-UNKNOWN";
 
+    /** The catalog answers this one as if it were down. */
+    public static final String UNAVAILABLE_SKU = "SKU-UNAVAILABLE";
+
     private final List<CheckSkuRequest> requests = new CopyOnWriteArrayList<>();
 
     @Bean(initMethod = "start", destroyMethod = "shutdownNow")
@@ -43,6 +47,10 @@ public class FakeCatalogServer {
         @Override
         public void checkSku(CheckSkuRequest request, StreamObserver<CheckSkuResponse> observer) {
             requests.add(request);
+            if (UNAVAILABLE_SKU.equals(request.getSku())) {
+                observer.onError(Status.UNAVAILABLE.asRuntimeException());
+                return;
+            }
             boolean exists = !UNKNOWN_SKU.equals(request.getSku());
             observer.onNext(CheckSkuResponse.newBuilder().setExists(exists).build());
             observer.onCompleted();

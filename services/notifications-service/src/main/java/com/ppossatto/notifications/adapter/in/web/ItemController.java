@@ -1,5 +1,6 @@
 package com.ppossatto.notifications.adapter.in.web;
 
+import com.ppossatto.notifications.domain.model.CatalogUnavailableException;
 import com.ppossatto.notifications.domain.model.Item;
 import com.ppossatto.notifications.domain.model.ItemNotInCatalogException;
 import com.ppossatto.notifications.domain.port.in.CreateItemUseCase;
@@ -50,6 +51,11 @@ class ItemController {
     @ExceptionHandler(ItemNotInCatalogException.class)
     ProblemDetail handleNotInCatalog(ItemNotInCatalogException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(422), ex.getMessage());
+    }
+
+    @ExceptionHandler(CatalogUnavailableException.class)
+    ProblemDetail handleCatalogUnavailable(CatalogUnavailableException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(503), ex.getMessage());
     }
 
     record CreateItemRequest(@NotBlank String sku, @NotBlank String name) {}
