@@ -1,6 +1,5 @@
 package com.ppossatto.catalog.adapter.out.grpc;
 
-import com.ppossatto.catalog.domain.model.CatalogUnavailableException;
 import com.ppossatto.catalog.domain.port.out.CatalogPort;
 import com.ppossatto.grpc.example.v1.CheckSkuRequest;
 import com.ppossatto.grpc.example.v1.ItemCatalogServiceGrpc.ItemCatalogServiceBlockingStub;
@@ -23,10 +22,7 @@ class CatalogGrpcAdapter implements CatalogPort {
         try {
             return catalog.checkSku(request).getExists();
         } catch (StatusRuntimeException e) {
-            throw switch (e.getStatus().getCode()) {
-                case UNAVAILABLE, DEADLINE_EXCEEDED -> new CatalogUnavailableException(e);
-                default -> e; // a bug or a wrong configuration: it must be visible as a 500
-            };
+            throw GrpcErrors.translate("catalog", e);
         }
     }
 }
