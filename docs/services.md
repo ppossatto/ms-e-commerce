@@ -9,6 +9,7 @@ and how to bring later template changes into services that already exist.
 - [The template](#the-template)
 - [Creating a service](#creating-a-service)
 - [Running a service locally](#running-a-service-locally)
+- [REST and gRPC contracts](#rest-and-grpc-contracts)
 - [Avro events](#avro-events)
 - [CI and container images](#ci-and-container-images)
 - [Changing the template](#changing-the-template)
@@ -59,16 +60,18 @@ com.ppossatto.<pkg>/
 ├── application/          use case implementations (only depend on ports)
 ├── adapter/
 │   ├── in/web/           REST controllers
-│   └── out/              persistence (JPA), http (RestClient), messaging...
+│   └── out/              persistence (JPA), grpc (other services), messaging,
+│                         thirdparty (external HTTP APIs)...
 └── config/               Spring wiring (use case beans, security)
 ```
 
 `ArchitectureTest` (ArchUnit) enforces these rules on every build:
 
-- `domain` does not depend on `application`, `adapter`, `config`, Spring, Jakarta or Avro events
-- `application` does not depend on `adapter`, `config`, Spring, Jakarta or Avro events
+- `domain` does not depend on `application`, `adapter`, `config`, Spring, Jakarta, Avro events or gRPC
+- `application` does not depend on `adapter`, `config`, Spring, Jakarta, Avro events or gRPC
 - inbound and outbound adapters do not depend on each other
 - adapters reach the core only through ports, never through `application`
+- HTTP clients are used only in `adapter/out/thirdparty`: other services are called through gRPC
 
 ### What every service gets from the template
 
@@ -80,7 +83,9 @@ com.ppossatto.<pkg>/
 | Connection settings (Postgres, mail, Valkey, Kafka, RustFS) | `application.yaml`, overridable through environment variables |
 | Kafka topic names | `application.yaml` → `app.kafka.topics` |
 | Avro serializer and deserializer with the schema registry | `application.yaml` → `spring.kafka`, checked by `SchemaRegistryIT` |
-| WireMock for external APIs in the `local` profile | `src/test/java/.../local/`, `src/test/resources/application-local.yaml`, `src/test/resources/wiremock/` |
+| gRPC client with a default deadline, one channel per service called | `application.yaml` → `spring.grpc.client.channel`, `config/GrpcClientConfig.java` |
+| In-memory gRPC servers for the tests and the `local` profile | `src/test/java/.../fake/` |
+| WireMock for third-party APIs in the `local` profile | `src/test/java/.../local/`, `src/test/resources/application-local.yaml`, `src/test/resources/wiremock/` |
 | Unit, integration and architecture tests | `src/test/java/...` |
 | Container image | `Dockerfile` |
 
@@ -137,14 +142,15 @@ paths. Every path below is relative to `services/<name>/`, with `<pkg>` standing
    - `domain/port/out`: one interface per external need (persistence, other services, Kafka).
 3. **Application:** implement the use cases in `application/` using only ports, then update
    the wiring in `config/UseCaseConfig.java`.
-4. **Adapters:** replace the controller, the JPA classes and `CatalogHttpAdapter` with your own.
+4. **Adapters:** replace the controller, the JPA classes and `CatalogGrpcAdapter` with your own.
+   Update the gRPC clients in `config/GrpcClientConfig.java`.
 5. **Database:** replace `V1__create_item_table.sql` with your first migration. Flyway runs it
    in the service schema automatically.
 6. **Configuration:**
-   - `application.yaml`: client URLs and Kafka topics.
-   - `application-local.yaml`: WireMock URLs for the `local` profile.
+   - `application.yaml`: gRPC channels and Kafka topics.
+   - `application-local.yaml`: in-memory gRPC channels and WireMock URLs for the `local` profile.
    - `wiremock/mappings/`: the local stubs.
-7. **Tests:** replace `ItemServiceTest` and `ItemFlowIT`. Keep `ArchitectureTest` as it is.
+7. **Tests:** replace `ItemServiceTest`, `ItemFlowIT` and `fake/FakeCatalogServer`. Keep `ArchitectureTest` as it is.
 
 Then format, build and commit:
 
@@ -186,8 +192,9 @@ cd services/order-service
 mvn spring-boot:test-run -Dspring-boot.run.profiles=local
 ```
 
-The `local` profile starts an embedded WireMock server on port `8089` and points every outbound
-client at it. Stubs live in `src/test/resources/wiremock/`:
+The `local` profile calls nothing outside the service. Other services are in-memory gRPC servers,
+the classes in `src/test/java/.../fake/`. Third-party HTTP APIs are answered by an embedded WireMock
+server on port `8089`. Its stubs live in `src/test/resources/wiremock/`:
 
 - `mappings/`: request/response definitions (JSON)
 - `__files/`: response bodies referenced by `bodyFileName`
@@ -207,11 +214,40 @@ Every connection setting has a local default and can be overridden:
 | `VALKEY_URL` | `redis://localhost:6379` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
+| `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
 
 When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` to the internal address
 (`http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs`) and keep
 `KEYCLOAK_ISSUER_URI` on the public one. The issuer must match the `iss` claim of the tokens.
+
+## REST and gRPC contracts
+
+The rules are in [ADR 0014](adr/0014-contract-testing.md).
+
+| API | Contract | Used by |
+|---|---|---|
+| REST | `contracts/openapi/<service>-v<major>.yaml` | the frontend |
+| gRPC | `contracts/proto/ppossatto/<service>/v<major>/*.proto` | other services |
+
+Check the contracts before opening a pull request (needs Docker):
+
+```bash
+git fetch origin
+./scripts/check-contracts.sh
+```
+
+A new optional field stays in the same version. Any breaking change needs a `v2` next to `v1`.
+
+To call another service:
+
+1. Import its stub in `config/GrpcClientConfig.java` and add its channel in `application.yaml`
+   (`spring.grpc.client.channel.<service>`), always with a deadline.
+2. Write the adapter in `adapter/out/grpc`. It implements a port and maps the messages to the domain.
+3. Add a fake server in `src/test/java/.../fake/` and its `in-process:<service>` channel in
+   `application-local.yaml`. Use `ItemFlowIT` and `FakeCatalogServer` of the template as the example.
+
+To expose a gRPC API, add `spring-boot-starter-grpc-server` to the `pom.xml` of the service.
 
 ## Avro events
 
@@ -403,6 +439,8 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | `Could not resolve artifact reference by content` when publishing | The schema is not registered. Run `./scripts/avro-registry.py register --url <registry>`. |
 | `REJECTED ... HTTP 409` | The schema cannot read events of an earlier version. Add a default to the new field or create a `v2` topic. Locally, a rejected experiment can also be a version you registered before: use another topic name or delete the subject. |
 | Apicurio does not start: `password authentication failed for user "registry_svc"` | The volume is older than the role. Run the two `registry_svc` lines of `01-schemas.sh` manually or recreate the volume. |
+| `contracts-api` fails | The change breaks the consumers of the contract. Create a `v2` or keep the old field. |
+| `UNAVAILABLE` or `DEADLINE_EXCEEDED` when calling another service | Check the channel target (`<SERVICE>_GRPC_TARGET`) and that the service is running. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
 | Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `<organization>_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |

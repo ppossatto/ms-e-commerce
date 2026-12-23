@@ -83,21 +83,23 @@ Next: replace the Item/Catalog example with the real domain (paths under service
   4. Adapters
      $PKG_DIR/adapter/in/web/ItemController.java       -> REST endpoints (or implement the OpenAPI-generated interface).
      $PKG_DIR/adapter/out/persistence/*                -> JPA entity, Spring Data repository, port implementation.
-     $PKG_DIR/adapter/out/http/CatalogHttpAdapter.java -> delete or replace with your outbound clients.
+     $PKG_DIR/adapter/out/grpc/CatalogGrpcAdapter.java, $PKG_DIR/config/GrpcClientConfig.java
+       -> delete, or replace with your gRPC clients (contracts/proto). Other services are called only through gRPC.
   5. Database
      src/main/resources/db/migration/V1__create_item_table.sql
        -> rename to V1__<your_table>.sql with your tables (schema ${ROLE} is set automatically).
   6. Configuration
      src/main/resources/application.yaml
-       -> remove "clients.catalog" if unused; add your own client URLs.
+       -> remove "spring.grpc.client.channel.catalog" if unused; add one channel per service called.
      src/test/resources/application-local.yaml
-       -> point each client base-url to WireMock (http://localhost:\${wiremock.port}).
-     src/test/resources/wiremock/mappings/catalog-sku-exists.json
-       -> replace with stubs for your external endpoints (bodies go in wiremock/__files/).
+       -> gRPC channels: in-process:<name>. Third-party APIs: WireMock (http://localhost:\${wiremock.port}).
+     src/test/resources/wiremock/mappings/
+       -> stubs for third-party HTTP APIs, if any (bodies go in wiremock/__files/).
      Run locally: mvn spring-boot:test-run -Dspring-boot.run.profiles=local
   7. Tests
      $TEST_DIR/application/ItemServiceTest.java -> unit tests for the new use cases (Mockito).
-     $TEST_DIR/ItemFlowIT.java                  -> integration tests (Testcontainers + WireMock).
+     $TEST_DIR/ItemFlowIT.java                  -> integration tests (Testcontainers + in-memory gRPC).
+     $TEST_DIR/fake/FakeCatalogServer.java      -> one in-memory server per service called.
      $TEST_DIR/ArchitectureTest.java            -> keep as is: it enforces the hexagonal rules.
 
 Then run: (cd services/$NAME && mvn spotless:apply verify)

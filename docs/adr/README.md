@@ -15,3 +15,4 @@
 | [0011](0011-hidden-products-and-appeals.md) | Hidden products and seller appeals | Accepted |
 | [0012](0012-product-sku-and-deletion.md) | SKU per seller and logical deletion of products | Accepted |
 | [0013](0013-schema-registry-and-avro.md) | Schema registry and Avro events | Accepted |
+| [0014](0014-contract-testing.md) | Contract testing | Accepted |

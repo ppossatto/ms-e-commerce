@@ -1,0 +1,9 @@
+# Rules checked by scripts/check-contracts.sh (ADR 0014).
+version: v2
+lint:
+  use:
+  - STANDARD
+breaking:
+  # The strictest category: it also protects the generated Java code, so renaming a field is breaking.
+  use:
+  - FILE

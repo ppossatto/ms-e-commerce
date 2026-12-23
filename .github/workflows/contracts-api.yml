@@ -1,0 +1,26 @@
+name: contracts-api
+
+# Rejects REST and gRPC contract changes that would break their consumers (ADR 0014).
+on:
+  pull_request:
+    paths:
+    - "contracts/openapi/**"
+    - "contracts/proto/**"
+    - "scripts/check-contracts.sh"
+    - ".github/workflows/contracts-api.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  breaking:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+          fetch-depth: 0 # the contracts are compared with the target branch
+
+    - name: Check the contracts against the target branch
+      env:
+          BASE: origin/${{ github.base_ref }}
+      run: ./scripts/check-contracts.sh "$BASE"
