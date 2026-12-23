@@ -1,0 +1,14 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: ntfy
+    receivers:
+      - uid: ntfy
+        type: webhook
+        settings:
+          # "?template=grafana" makes ntfy turn the JSON of Grafana into a readable message.
+          url: $NTFY_ALERTS_URL
+          httpMethod: POST
+          title: "{{ .CommonLabels.alertname }}"
+          message: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ end }}'

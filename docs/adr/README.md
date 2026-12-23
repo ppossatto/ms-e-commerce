@@ -16,3 +16,4 @@
 | [0012](0012-product-sku-and-deletion.md) | SKU per seller and logical deletion of products | Accepted |
 | [0013](0013-schema-registry-and-avro.md) | Schema registry and Avro events | Accepted |
 | [0014](0014-contract-testing.md) | Contract testing | Accepted |
+| [0015](0015-observability.md) | Observability | Accepted |

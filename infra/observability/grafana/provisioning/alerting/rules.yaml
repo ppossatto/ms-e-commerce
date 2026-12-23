@@ -1,0 +1,182 @@
+# Alerts sent to ntfy. To tune one, change:
+#   evaluator.params  the threshold (percentage)
+#   for               how long the condition must last before the alert fires
+# Then restart Grafana: docker compose --profile observability restart grafana
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: platform
+    folder: Platform
+    interval: 30s
+    rules:
+      # A service does not answer Prometheus.
+      - uid: service-down
+        title: ServiceDown
+        condition: B
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: "{{ $labels.service }} is down"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                up{job="services"}
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      # Percentage of requests answered with 5xx, per service.
+      - uid: http-5xx-rate
+        title: HttpServerErrors
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ $labels.service }}: {{ printf "%.1f" $values.A.Value }}% of the requests fail with 5xx'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                100 * sum by (service) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+                / sum by (service) (rate(http_server_requests_seconds_count[5m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+
+      # CPU used by the whole machine.
+      - uid: vm-cpu
+        title: MachineCpuHigh
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 'Machine CPU at {{ printf "%.0f" $values.A.Value }}%'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+
+      # Memory used by the whole machine.
+      - uid: vm-memory
+        title: MachineMemoryHigh
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 'Machine memory at {{ printf "%.0f" $values.A.Value }}%'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+
+      # CPU of a container: percentage of its limit, or of the machine when it has no limit.
+      - uid: container-cpu
+        title: ContainerCpuHigh
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 'Container {{ $labels.name }}: CPU at {{ printf "%.0f" $values.A.Value }}%'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                100 * sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[2m]))
+                / (
+                max by (name) (container_spec_cpu_quota{name!=""} / container_spec_cpu_period{name!=""})
+                or max by (name) (container_memory_working_set_bytes{name!=""}) * 0 + scalar(max(machine_cpu_cores))
+                )
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+
+      # Memory of a container: percentage of its limit, or of the machine when it has no limit.
+      - uid: container-memory
+        title: ContainerMemoryHigh
+        condition: B
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: 'Container {{ $labels.name }}: memory at {{ printf "%.0f" $values.A.Value }}%'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                100 * max by (name) (container_memory_working_set_bytes{name!=""})
+                / (
+                max by (name) (container_spec_memory_limit_bytes{name!=""} > 0)
+                or max by (name) (container_memory_working_set_bytes{name!=""}) * 0 + scalar(max(machine_memory_bytes))
+                )
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
