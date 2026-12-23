@@ -222,11 +222,19 @@ services:
       - ./observability/prometheus/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
       - prometheus-data:/prometheus
 
-  # CPU and memory of the machine: /proc shows the values of the host inside a container too.
+  # CPU, memory and disks of the machine. To see the disks it needs the root folder and the processes of the host.
   node-exporter:
     image: prom/node-exporter:v1.13.1
     profiles: [observability]
-    command: ["--collector.disable-defaults", "--collector.cpu", "--collector.meminfo"]
+    command:
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
 
   # CPU and memory of each container. Current images are only on ghcr.io, not on Docker Hub.
   # It reads the Docker socket: never publish its port.
