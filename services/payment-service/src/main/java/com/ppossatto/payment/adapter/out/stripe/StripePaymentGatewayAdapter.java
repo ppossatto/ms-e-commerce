@@ -65,11 +65,12 @@ class StripePaymentGatewayAdapter implements PaymentGatewayPort {
     /** ADR 0016. Trying again is always safe: the idempotency key avoids a second charge. */
     private static RuntimeException translate(StripeException e) {
         return switch (e) {
-            case ApiConnectionException c when c.getCause() instanceof SocketTimeoutException ->
-                new DependencyException("stripe", Kind.TIMEOUT, e);
+            case ApiConnectionException c
+            when c.getCause() instanceof SocketTimeoutException -> new DependencyException("stripe", Kind.TIMEOUT, e);
             case ApiConnectionException _, RateLimitException _ ->
                 new DependencyException("stripe", Kind.UNAVAILABLE, e);
-            case ApiException a when Integer.valueOf(503).equals(a.getStatusCode()) ->
+            case ApiException a
+            when Integer.valueOf(503).equals(a.getStatusCode()) ->
                 new DependencyException("stripe", Kind.UNAVAILABLE, e);
             case ApiException _ -> new DependencyException("stripe", Kind.INVALID_RESPONSE, e);
             // Wrong API key, wrong parameter...: the bug is here.

@@ -1,5 +1,7 @@
 package com.ppossatto.notifications;
 
+import static com.ppossatto.notifications.fake.FakeCatalogServer.BUG_SKU;
+import static com.ppossatto.notifications.fake.FakeCatalogServer.TIMEOUT_SKU;
 import static com.ppossatto.notifications.fake.FakeCatalogServer.UNAVAILABLE_SKU;
 import static com.ppossatto.notifications.fake.FakeCatalogServer.UNKNOWN_SKU;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -8,6 +10,8 @@ import com.ppossatto.grpc.example.v1.CheckSkuRequest;
 import com.ppossatto.notifications.fake.FakeCatalogServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -61,9 +65,14 @@ class ItemFlowIT {
         assertThat(createItem(UNKNOWN_SKU)).hasStatus(422);
     }
 
-    @Test
-    void answers503WhenTheCatalogIsNotAvailable() {
-        assertThat(createItem(UNAVAILABLE_SKU)).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+    @ParameterizedTest
+    @CsvSource({UNAVAILABLE_SKU + ", 503", TIMEOUT_SKU + ", 504", BUG_SKU + ", 502"})
+    void saysThatTheErrorComesFromADependency(String sku, int status) {
+        MvcTestResult result = createItem(sku);
+
+        assertThat(result).hasStatus(status);
+        assertThat(result).bodyJson().extractingPath("$.source").isEqualTo("dependency");
+        assertThat(result).bodyJson().doesNotHavePath("$.dependency");
     }
 
     private MvcTestResult createItem(String sku) {

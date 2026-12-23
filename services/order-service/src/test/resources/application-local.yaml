@@ -17,6 +17,8 @@ spring:
         catalog:
           target: in-process:catalog
 
+app.errors.expose-dependency: true
+
 management:
   tracing:
     sampling:

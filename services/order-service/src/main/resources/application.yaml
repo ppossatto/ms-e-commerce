@@ -11,6 +11,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/app}
     username: ${DB_USERNAME:order_svc}
     password: ${DB_PASSWORD:}
+    # Database down: answer 503 in 5 seconds instead of the default 30 (ADR 0016).
+    hikari:
+      connection-timeout: 5000
+      validation-timeout: 2000
   # Schema named after the role: it is in the default search_path ("$user")
   # and avoids reserved words (e.g. "order").
   flyway:
@@ -79,6 +83,9 @@ spring:
 
 # Application-specific properties (no Spring Boot equivalent).
 app:
+  # Name of the dependency that failed in the 5xx responses. Never in PROD (ADR 0016).
+  errors:
+    expose-dependency: ${APP_ERRORS_EXPOSE_DEPENDENCY:false}
   storage:
     s3:
       endpoint: ${RUSTFS_S3_URL:http://localhost:9000}
