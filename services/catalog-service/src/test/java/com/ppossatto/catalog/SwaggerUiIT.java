@@ -55,7 +55,7 @@ class SwaggerUiIT {
     private static HttpResponse<String> get(int port, String path) throws IOException, InterruptedException {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .build();
+                    .build();
             return client.send(request, BodyHandlers.ofString());
         }
     }

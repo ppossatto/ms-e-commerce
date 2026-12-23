@@ -24,11 +24,13 @@ management:
     sampling:
       probability: 1.0
 
+# Swagger UI shows the contract, not what springdoc finds in the controllers (ADR 0017).
 springdoc:
   api-docs:
     enabled: true
   swagger-ui:
     enabled: true
+    url: /v3/api-docs/catalog-v1.yaml
     oauth:
       clientId: swagger-ui
       usePkceWithAuthorizationCodeGrant: true
