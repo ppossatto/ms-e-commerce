@@ -9,7 +9,7 @@ public interface PaymentGatewayPort {
     /**
      * Charges the order. Calling it again for the same order never charges twice.
      *
-     * @throws com.ppossatto.payment.domain.model.PaymentGatewayUnavailableException when the provider cannot be reached
+     * @throws com.ppossatto.payment.domain.model.DependencyException when the provider fails or cannot be reached
      */
     PaymentResult charge(PaymentRequest request);
 }

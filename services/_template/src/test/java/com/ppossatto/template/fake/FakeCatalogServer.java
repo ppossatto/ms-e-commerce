@@ -8,6 +8,7 @@ import io.grpc.Status;
 import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -23,8 +24,16 @@ public class FakeCatalogServer {
     /** The catalog has every SKU except this one. */
     public static final String UNKNOWN_SKU = "SKU-UNKNOWN";
 
-    /** The catalog answers this one as if it were down. */
+    /** The catalog fails with these ones: it is down, it does not answer in time, it has a bug. */
     public static final String UNAVAILABLE_SKU = "SKU-UNAVAILABLE";
+
+    public static final String TIMEOUT_SKU = "SKU-TIMEOUT";
+    public static final String BUG_SKU = "SKU-BUG";
+
+    private static final Map<String, Status> FAILURES = Map.of(
+            UNAVAILABLE_SKU, Status.UNAVAILABLE,
+            TIMEOUT_SKU, Status.DEADLINE_EXCEEDED,
+            BUG_SKU, Status.INTERNAL);
 
     private final List<CheckSkuRequest> requests = new CopyOnWriteArrayList<>();
 
@@ -45,8 +54,9 @@ public class FakeCatalogServer {
         @Override
         public void checkSku(CheckSkuRequest request, StreamObserver<CheckSkuResponse> observer) {
             requests.add(request);
-            if (UNAVAILABLE_SKU.equals(request.getSku())) {
-                observer.onError(Status.UNAVAILABLE.asRuntimeException());
+            Status failure = FAILURES.get(request.getSku());
+            if (failure != null) {
+                observer.onError(failure.asRuntimeException());
                 return;
             }
             boolean exists = !UNKNOWN_SKU.equals(request.getSku());

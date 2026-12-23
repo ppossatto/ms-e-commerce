@@ -1,0 +1,10 @@
+# Every .json file of this folder is a dashboard. Changes made in Grafana are not saved: edit the file.
+apiVersion: 1
+
+providers:
+  - name: platform
+    folder: Platform
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

@@ -1,6 +1,5 @@
 package com.ppossatto.template.adapter.in.web;
 
-import com.ppossatto.template.domain.model.CatalogUnavailableException;
 import com.ppossatto.template.domain.model.Item;
 import com.ppossatto.template.domain.model.ItemNotInCatalogException;
 import com.ppossatto.template.domain.port.in.CreateItemUseCase;
@@ -48,14 +47,10 @@ class ItemController {
         return ResponseEntity.of(findItem.findById(id).map(ItemResponse::from));
     }
 
+    /** Business errors are handled here. The rest is in ApiExceptionHandler. */
     @ExceptionHandler(ItemNotInCatalogException.class)
     ProblemDetail handleNotInCatalog(ItemNotInCatalogException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(422), ex.getMessage());
-    }
-
-    @ExceptionHandler(CatalogUnavailableException.class)
-    ProblemDetail handleCatalogUnavailable(CatalogUnavailableException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(503), ex.getMessage());
     }
 
     record CreateItemRequest(@NotBlank String sku, @NotBlank String name) {}
