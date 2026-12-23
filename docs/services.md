@@ -120,7 +120,7 @@ The schema has the same name as the role. That puts it in Postgres' default `sea
 | File | Change |
 |---|---|
 | `services/<name>/` | Copy of the template with every rename applied |
-| `services/<name>/.template-ref` | Commit of the template used, needed by `sync-service.sh` |
+| `services/<name>/.template-ref` | Version of the template used (hash of the folder), needed by `sync-service.sh` |
 | `infra/data/postgres/init/01-schemas.sh` | `CREATE ROLE` / `CREATE SCHEMA` for the service |
 | `infra/.env.example` | `<PKG>_DB_PASSWORD=` |
 | `.github/workflows/<name>.yml` | CI workflow (build, test, SonarQube Cloud, image on release tag) |
@@ -365,13 +365,16 @@ The script runs a 3-way merge for every file, the same idea as `git merge`:
 
 | Side | Content |
 |---|---|
-| base | the template at the commit in `services/<name>/.template-ref`, renamed for the service |
+| base | the template version in `services/<name>/.template-ref`, renamed for the service |
 | theirs | the template at its latest commit, renamed for the service |
 | ours | the service as it is now |
 
 Only what changed in the template between *base* and *theirs* is applied. The service's own code
 is kept. When the template and the service changed the same lines, the file gets conflict markers.
-When it finishes, `.template-ref` points to the new template commit.
+When it finishes, `.template-ref` points to the new template version.
+
+`.template-ref` stores the hash of the template folder (`git rev-parse <commit>:services/_template`), not a
+commit. Pull requests are merged with rebase, which replaces the commits but keeps the content.
 
 ### What happens to each file
 
@@ -433,6 +436,7 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | `services/_template has uncommitted changes` | Commit the template first. Both scripts read it from Git history. |
 | `[<name>] has uncommitted changes` | Commit or stash the service's changes, then sync again. |
 | `[<name>] no .template-ref` | Use `--from <commit>` (see above). |
+| `[<name>] unknown template version` | Run `git fetch`. If it still fails, that version never reached `main`: use `--from <commit>` with the template commit the service was last synced with. |
 | Many conflicts in one sync | The service diverged a lot in that file. Resolve them once: the next sync starts from the new base. |
 | A synced file brought back example code | That file is missing from `EXAMPLE_FILES_REGEX`. Add it, discard the sync and run it again. |
 | New service has no database schema | `01-schemas.sh` runs only on an empty volume. Run its SQL lines manually or recreate the volume. |

@@ -11,7 +11,7 @@
 #        # the service was generated from
 #
 # How it works (3-way merge, the same idea as a git merge):
-#   base   = template at the commit recorded in services/<name>/.template-ref, renamed for the service
+#   base   = template version recorded in services/<name>/.template-ref, renamed for the service
 #   theirs = template now (last commit), renamed for the service
 #   ours   = the service as it is
 # Only what changed in the template between base and theirs is applied, so the service's own
@@ -24,6 +24,9 @@
 # Never touched: the Item/Catalog example files (see EXAMPLE_FILES_REGEX in lib/template.sh)
 # and files deleted from the service on purpose. Files removed from the template are reported,
 # not deleted.
+#
+# .template-ref stores the hash of the template folder (git rev-parse <commit>:services/_template),
+# not a commit: pull requests are merged with rebase, which replaces the commits but not the content.
 #
 # Exit codes: 0 ok, 1 error, 2 conflicts to resolve.
 #
@@ -61,7 +64,7 @@ if [ -n "$(git -C "$ROOT" status --porcelain -- "$TEMPLATE_PATH")" ]; then
   exit 1
 fi
 
-TARGET_REF="$(template_head "$ROOT")"
+TARGET_REF="$(template_tree "$ROOT" HEAD)"
 [ -n "$TARGET_REF" ] && [ -d "$ROOT/$TEMPLATE_PATH" ] || { echo "services/_template is not committed yet." >&2; exit 1; }
 
 if $ALL; then
@@ -77,19 +80,22 @@ fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# Extracts services/_template at <commit> into <dir>.
+# Extracts a template version (folder hash) into <dir>.
 extract_template() {
-  local commit="$1" dir="$2"
+  local tree="$1" dir="$2"
   mkdir -p "$dir"
-  git -C "$ROOT" archive "$commit" "$TEMPLATE_PATH" | tar -x -C "$dir"
+  git -C "$ROOT" archive "$tree" | tar -x -C "$dir"
 }
 
 sync_one() {
   local name="$1" svc="$ROOT/services/$1"
   [ -d "$svc" ] || { echo "[$name] not found: services/$name" >&2; return 1; }
 
-  local base_ref="$FROM"
-  if [ -z "$base_ref" ]; then
+  local base_ref
+  if [ -n "$FROM" ]; then
+    base_ref="$(template_tree "$ROOT" "$FROM")"
+    [ -n "$base_ref" ] || { echo "[$name] $FROM is not a commit with $TEMPLATE_PATH." >&2; return 1; }
+  else
     [ -f "$svc/$TEMPLATE_REF_FILE" ] || {
       echo "[$name] no $TEMPLATE_REF_FILE. Run again with --from <commit>." >&2
       echo "        Hint: git log --oneline -- $TEMPLATE_PATH" >&2
@@ -97,7 +103,12 @@ sync_one() {
     }
     base_ref="$(cat "$svc/$TEMPLATE_REF_FILE")"
   fi
-  git -C "$ROOT" cat-file -e "${base_ref}^{commit}" 2>/dev/null || { echo "[$name] unknown commit: $base_ref" >&2; return 1; }
+  if [ "$(git -C "$ROOT" cat-file -t "$base_ref" 2>/dev/null)" != "tree" ]; then
+    echo "[$name] unknown template version in $TEMPLATE_REF_FILE: $base_ref" >&2
+    echo "        Update your clone (git fetch), or run again with --from <commit>." >&2
+    echo "        Hint: git log --oneline -- $TEMPLATE_PATH" >&2
+    return 1
+  fi
 
   if $WORKFLOW; then
     if $DRY_RUN; then
@@ -108,7 +119,7 @@ sync_one() {
     fi
   fi
 
-  if [ "$(git -C "$ROOT" rev-parse "$base_ref")" = "$TARGET_REF" ]; then
+  if [ "$base_ref" = "$TARGET_REF" ]; then
     echo "[$name] already up to date (${TARGET_REF:0:8})."
     return 0
   fi
@@ -120,8 +131,8 @@ sync_one() {
   local work="$TMP/$name"
   extract_template "$base_ref" "$work/raw-base"
   extract_template "$TARGET_REF" "$work/raw-theirs"
-  render_template "$work/raw-base/$TEMPLATE_PATH" "$work/base" "$name"
-  render_template "$work/raw-theirs/$TEMPLATE_PATH" "$work/theirs" "$name"
+  render_template "$work/raw-base" "$work/base" "$name"
+  render_template "$work/raw-theirs" "$work/theirs" "$name"
 
   local added=() updated=() conflicts=() skipped=() removed=()
   local rel ours base theirs

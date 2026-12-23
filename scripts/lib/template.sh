@@ -50,9 +50,11 @@ render_template() {
       -e "s/\btemplate\b/${PKG}/g"
 }
 
-# Last commit that changed the template (empty if not a git repository).
-template_head() {
-  git -C "$1" log -1 --format=%H -- "$TEMPLATE_PATH" 2>/dev/null || true
+# template_tree <repo-root> <commit>
+# Hash of the template folder at a commit (empty if the commit or the folder does not exist).
+# It identifies the content, so it stays the same when a rebase merge rewrites the commits.
+template_tree() {
+  git -C "$1" rev-parse --verify --quiet "$2:$TEMPLATE_PATH" || true
 }
 
 # write_workflow <repo-root> <service-name>

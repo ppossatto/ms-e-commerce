@@ -32,7 +32,7 @@ TEST_DIR="src/test/java/$BASE_PKG_DIR/$PKG"
 render_template "$SRC" "$DEST" "$NAME"
 
 # Remember which template version this service was generated from (used by sync-service.sh).
-REF="$(template_head "$ROOT")"
+REF="$(template_tree "$ROOT" HEAD)"
 if [ -n "$REF" ] && [ -z "$(git -C "$ROOT" status --porcelain -- "$TEMPLATE_PATH")" ]; then
   echo "$REF" > "$DEST/$TEMPLATE_REF_FILE"
 else
