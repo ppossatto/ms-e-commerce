@@ -68,8 +68,8 @@ Next: replace the Item/Catalog example with the real domain (paths under service
   1. Domain model
      $PKG_DIR/domain/model/Item.java
        -> rename to your aggregate (e.g. Order.java), keep it plain Java (no Spring/JPA).
-     $PKG_DIR/domain/model/ItemNotInCatalogException.java
-       -> replace with your domain exceptions, or delete it.
+     $PKG_DIR/domain/model/*Exception.java
+       -> replace with your domain exceptions, or delete them.
   2. Ports
      $PKG_DIR/domain/port/in/*UseCase.java
        -> one interface per use case the service exposes (e.g. PlaceOrderUseCase).

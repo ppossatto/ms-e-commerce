@@ -136,7 +136,7 @@ Replace the Item/Catalog example with the real domain. The script prints this li
 paths. Every path below is relative to `services/<name>/`, with `<pkg>` standing for the service package.
 
 1. **Domain model:** rename `domain/model/Item.java` to your aggregate and keep it plain Java.
-   Replace or delete `ItemNotInCatalogException.java`.
+   Replace or delete the example exceptions.
 2. **Ports:**
    - `domain/port/in`: one interface per use case.
    - `domain/port/out`: one interface per external need (persistence, other services, Kafka).
