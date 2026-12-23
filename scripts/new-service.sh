@@ -89,6 +89,9 @@ Next: replace the Item/Catalog example with the real domain (paths under service
      src/main/resources/db/migration/V1__create_item_table.sql
        -> rename to V1__<your_table>.sql with your tables (schema ${ROLE} is set automatically).
   6. Configuration
+     src/main/resources/application.yaml and EXPOSE in Dockerfile
+       -> server.port: the next free one (table in docs/services.md). Add the service to
+          infra/observability/prometheus/prometheus.yaml.
      src/main/resources/application.yaml
        -> remove "spring.grpc.client.channel.catalog" if unused; add one channel per service called.
      src/test/resources/application-local.yaml

@@ -9,6 +9,7 @@ and how to bring later template changes into services that already exist.
 - [The template](#the-template)
 - [Creating a service](#creating-a-service)
 - [Running a service locally](#running-a-service-locally)
+- [Observability](#observability)
 - [REST and gRPC contracts](#rest-and-grpc-contracts)
 - [Avro events](#avro-events)
 - [CI and container images](#ci-and-container-images)
@@ -79,6 +80,7 @@ com.ppossatto.<pkg>/
 |---|---|
 | Virtual threads | `application.yaml` → `spring.threads.virtual.enabled` |
 | Log format | `src/main/resources/logback-spring.xml` (`LOG_PATTERN`) |
+| Traces, metrics and logs | `config/ObservabilityConfig.java`, `application.yaml` → `management`, `jdbc` |
 | Keycloak JWT validation, realm roles as `ROLE_*` | `config/SecurityConfig.java` + `spring.security.oauth2.resourceserver.jwt.*` |
 | Connection settings (Postgres, mail, Valkey, Kafka, RustFS) | `application.yaml`, overridable through environment variables |
 | Kafka topic names | `application.yaml` → `app.kafka.topics` |
@@ -147,7 +149,8 @@ paths. Every path below is relative to `services/<name>/`, with `<pkg>` standing
 5. **Database:** replace `V1__create_item_table.sql` with your first migration. Flyway runs it
    in the service schema automatically.
 6. **Configuration:**
-   - `application.yaml`: gRPC channels and Kafka topics.
+   - `application.yaml`: `server.port` (also `EXPOSE` in the `Dockerfile`), gRPC channels and Kafka topics.
+   - `infra/observability/prometheus/prometheus.yaml`: a new target with the port of the service.
    - `application-local.yaml`: in-memory gRPC channels and WireMock URLs for the `local` profile.
    - `wiremock/mappings/`: the local stubs.
 7. **Tests:** replace `ItemServiceTest`, `ItemFlowIT` and `fake/FakeCatalogServer`. Keep `ArchitectureTest` as it is.
@@ -201,6 +204,18 @@ server on port `8089`. Its stubs live in `src/test/resources/wiremock/`:
 
 All of this lives in `src/test`, so WireMock never ends up in the production jar.
 
+### Ports
+
+| Service | HTTP | gRPC (HTTP + 1000) |
+|---|---|---|
+| `catalog-service` | 8081 | 9081 |
+| `order-service` | 8082 | 9082 |
+| `payment-service` | 8083 | 9083 |
+| `notifications-service` | 8084 | 9084 |
+
+`8085`, `8087`, `8089` and `8090` are used by the local tools. `8086` is reserved for customer-service.
+Another port for a single run: `SERVER_PORT=9999`.
+
 ### Configuration through environment variables
 
 Every connection setting has a local default and can be overridden:
@@ -216,10 +231,36 @@ Every connection setting has a local default and can be overridden:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | not set: traces and logs are not exported |
+| `TRACING_SAMPLING_PROBABILITY` | `0.1` (10% of the requests). Always 100% in the `local` profile |
 
 When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` to the internal address
 (`http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs`) and keep
 `KEYCLOAK_ISSUER_URI` on the public one. The issuer must match the `iss` claim of the tokens.
+
+## Observability
+
+The reasons are in [ADR 0015](adr/0015-observability.md). Start the tools, then the service:
+
+```bash
+(cd infra && docker compose --profile observability up -d)
+cd services/catalog-service
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
+  mvn spring-boot:test-run -Dspring-boot.run.profiles=local
+```
+
+| To see | Where |
+|---|---|
+| Traces | Grafana (http://localhost:3000) → Explore → Tempo |
+| Logs | Grafana → Explore → Loki, for example `{service_name="catalog-service"}` |
+| Metrics | Grafana → Explore → Prometheus, for example `jvm_memory_used_bytes{service="catalog-service"}` |
+| Alerts | Grafana → Alerting. Messages: http://localhost:8090/alerts |
+
+A trace opens its logs, and a log line opens its trace.
+
+- Every service in `prometheus.yaml` that is not running appears as down, also on your machine.
+- Alert thresholds and durations: `infra/observability/grafana/provisioning/alerting/rules.yaml`.
+- To write the `traceId` in code, inject `io.micrometer.tracing.Tracer`.
 
 ## REST and gRPC contracts
 
@@ -446,6 +487,9 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | `contracts-api` fails | The change breaks the consumers of the contract. Create a `v2` or keep the old field. |
 | `UNAVAILABLE` or `DEADLINE_EXCEEDED` when calling another service | Check the channel target (`<SERVICE>_GRPC_TARGET`) and that the service is running. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
+| A target is `down` in http://localhost:9090/targets but the service is running | On Linux, the firewall can block the containers from reaching the host. Allow the Docker networks to ports 8081-8086. |
+| No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |
+| `Failed to export` in the logs of a service | The endpoint is set but the collector is not running. The service keeps working. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
 | Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `<organization>_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
 | Sonar fails saying Automatic Analysis is enabled | Turn off Automatic Analysis for that project in SonarQube Cloud. |

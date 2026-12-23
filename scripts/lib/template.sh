@@ -47,7 +47,7 @@ render_template() {
       -e "s/template_svc/${ROLE}/g" \
       -e "s/TemplateApplication/${PASCAL}Application/g" \
       -e "s/${BASE_PKG//./\\.}\.template/${BASE_PKG}.${PKG}/g" \
-      -e "s/\btemplate\b/${PKG}/g"
+      -e "/^ *template:/! s/\btemplate\b/${PKG}/g" # "template:" is a Spring property (spring.kafka.template)
 }
 
 # template_tree <repo-root> <commit>

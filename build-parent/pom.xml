@@ -48,6 +48,9 @@
     <apicurio-registry.version>3.4.0</apicurio-registry.version>
     <stripe-java.version>34.2.0</stripe-java.version>
     <springdoc.version>3.3.0</springdoc.version>
+    <!-- Published only as alpha. Needs the same opentelemetry-api as Spring Boot (1.68.0): upgrade both together. -->
+    <opentelemetry-logback-appender.version>2.34.0-alpha</opentelemetry-logback-appender.version>
+    <datasource-micrometer.version>2.3.1</datasource-micrometer.version>
 
     <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -98,6 +101,33 @@
 
   <!-- ================= Applied to all services ================= -->
   <dependencies>
+    <!-- Observability (ADR 0015) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+    <!-- Database spans: Spring Boot does not create them -->
+    <dependency>
+      <groupId>net.ttddyy.observation</groupId>
+      <artifactId>datasource-micrometer-spring-boot</artifactId>
+      <version>${datasource-micrometer.version}</version>
+    </dependency>
+    <!-- Sends the Logback logs to OpenTelemetry: Spring Boot only exports them -->
+    <dependency>
+      <groupId>io.opentelemetry.instrumentation</groupId>
+      <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+      <version>${opentelemetry-logback-appender.version}</version>
+    </dependency>
+
     <!-- Kafka with Avro events (ADR 0013) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
