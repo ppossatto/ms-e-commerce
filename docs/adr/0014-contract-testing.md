@@ -27,6 +27,7 @@ The first plan was Spring Cloud Contract for REST. It was dropped for two reason
 - **Versions:** a breaking change needs a new version next to the current one (`v2`), and `v1` stays until nobody uses it. A compatible addition, such as a new optional field, stays in the same version.
 - **`buf breaking` uses the `FILE` category,** the strictest one. Renaming a field is breaking, even though the binary format allows it, because it changes the generated Java code.
 - **Generated code:** REST interfaces, gRPC stubs and the Angular client are generated from the contracts in every build and never committed. The Java package of the gRPC classes is `com.ppossatto.grpc.<service>.v<major>`. They stay in the adapters and in `config`.
+- **Errors:** the adapter translates `UNAVAILABLE` and `DEADLINE_EXCEEDED` into a domain exception, and the REST API answers 503. Any other gRPC error is a bug or a wrong configuration and stays a 500.
 - **Integration test of a gRPC client:** the called service is replaced by an in-memory gRPC server, without network. The test sends JSON to the REST endpoint and checks the Protobuf message that reaches the fake server. The pattern is in `services/_template`: `ItemFlowIT` and `fake/FakeCatalogServer`.
 - **Local profile:** it uses the same fake servers, so a service runs alone.
 - **Ports:** the gRPC port of a service is its HTTP port plus 1000, for example 9081 for catalog-service.

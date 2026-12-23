@@ -10,7 +10,7 @@ TEMPLATE_REF_FILE=".template-ref"
 # real domain, so template changes to them are never synced.
 # Exact file names (not prefixes), so a real service such as catalog-service keeps
 # syncing its own Catalog*.java files (e.g. CatalogApplication.java).
-EXAMPLE_FILES_REGEX='/(Item|ItemNotInCatalogException|CreateItemUseCase|FindItemUseCase|ItemRepository|CatalogPort|ItemService|ItemServiceTest|ItemJpaEntity|ItemJpaRepository|ItemPersistenceAdapter|CatalogGrpcAdapter|GrpcClientConfig|FakeCatalogServer|ItemController|ItemFlowIT)\.java$|/V1__create_item_table\.sql$'
+EXAMPLE_FILES_REGEX='/(Item|ItemNotInCatalogException|CatalogUnavailableException|CreateItemUseCase|FindItemUseCase|ItemRepository|CatalogPort|ItemService|ItemServiceTest|ItemJpaEntity|ItemJpaRepository|ItemPersistenceAdapter|CatalogGrpcAdapter|GrpcClientConfig|FakeCatalogServer|ItemController|ItemFlowIT)\.java$|/V1__create_item_table\.sql$'
 
 # Sets NAME-derived variables: PKG, PASCAL, UPPER, ROLE.
 derive_names() {
