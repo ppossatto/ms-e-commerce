@@ -1,5 +1,6 @@
-# "local" profile: external HTTP dependencies are answered by an embedded WireMock
-# server instead of real services. Mappings live in src/test/resources/wiremock/.
+# "local" profile: nothing outside the service is called.
+#   third-party HTTP APIs : embedded WireMock, mappings in src/test/resources/wiremock/
+#   other services (gRPC) : in-memory servers, classes in the "fake" test package
 wiremock:
   port: 8089
 
@@ -10,11 +11,11 @@ spring:
       apicurio.registry.auto-register: true
       # One self-contained schema per event, as in contracts/avro (no separate nested types).
       apicurio.registry.dereference-schema: true
-
-# Point every outbound client to WireMock. Add one entry per external dependency.
-clients:
-  catalog:
-    base-url: http://localhost:${wiremock.port}
+  grpc:
+    client:
+      channel:
+        catalog:
+          target: in-process:catalog
 
 springdoc:
   api-docs:
