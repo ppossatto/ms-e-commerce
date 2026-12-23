@@ -4,7 +4,7 @@ package com.ppossatto.template.domain.port.out;
 public interface CatalogPort {
 
     /**
-     * @throws com.ppossatto.template.domain.model.CatalogUnavailableException if the catalog does not answer
+     * @throws com.ppossatto.template.domain.model.DependencyException if the catalog fails or does not answer
      */
     boolean exists(String sku);
 }

@@ -12,7 +12,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
-import com.ppossatto.payment.domain.model.PaymentGatewayUnavailableException;
+import com.ppossatto.payment.domain.model.DependencyException;
+import com.ppossatto.payment.domain.model.DependencyException.Kind;
 import com.ppossatto.payment.domain.model.PaymentRequest;
 import com.ppossatto.payment.domain.model.PaymentResult;
 import com.ppossatto.payment.domain.model.PaymentResult.Status;
@@ -21,6 +22,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Business scenarios that stripe-mock cannot produce (it is stateless and always returns the same fixture):
@@ -77,14 +80,30 @@ class StripePaymentGatewayAdapterIT {
         assertThat(result.failureCode()).isEqualTo("card_declined");
     }
 
-    @Test
-    void reportsUnavailableWhenStripeFails() {
-        stripeApi.stubFor(post(urlEqualTo("/v1/payment_intents")).willReturn(json(500, """
-                        {"error": {"type": "api_error", "message": "Something went wrong."}}
-                        """)));
+    @ParameterizedTest
+    @CsvSource({"429, UNAVAILABLE", "503, UNAVAILABLE", "500, INVALID_RESPONSE"})
+    void reportsAFailureOfStripe(int status, Kind kind) {
+        stripeFailsWith(status);
 
         assertThatThrownBy(() -> adapter.charge(new PaymentRequest(UUID.randomUUID(), 1999, "eur", "pm_card_visa")))
-                .isInstanceOf(PaymentGatewayUnavailableException.class);
+                .isInstanceOfSatisfying(DependencyException.class, failure -> {
+                    assertThat(failure.dependency()).isEqualTo("stripe");
+                    assertThat(failure.kind()).isEqualTo(kind);
+                });
+    }
+
+    @Test
+    void aWrongApiKeyIsAnInternalError() {
+        stripeFailsWith(401);
+
+        assertThatThrownBy(() -> adapter.charge(new PaymentRequest(UUID.randomUUID(), 1999, "eur", "pm_card_visa")))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private static void stripeFailsWith(int status) {
+        stripeApi.stubFor(post(urlEqualTo("/v1/payment_intents")).willReturn(json(status, """
+                        {"error": {"type": "api_error", "message": "Something went wrong."}}
+                        """)));
     }
 
     private static ResponseDefinitionBuilder json(int status, String body) {

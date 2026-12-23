@@ -65,6 +65,33 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [5] }
 
+      # A dependency keeps failing for a service (ADR 0016).
+      - uid: dependency-errors
+        title: DependencyErrors
+        condition: B
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ $labels.service }}: {{ printf "%.0f" $values.A.Value }} errors of {{ $labels.dependency }} in 5 minutes'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                sum by (service, dependency) (increase(dependency_errors_total[5m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+
       # CPU used by the whole machine.
       - uid: vm-cpu
         title: MachineCpuHigh

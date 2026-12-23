@@ -10,6 +10,7 @@ and how to bring later template changes into services that already exist.
 - [Creating a service](#creating-a-service)
 - [Running a service locally](#running-a-service-locally)
 - [Observability](#observability)
+- [Errors](#errors)
 - [REST and gRPC contracts](#rest-and-grpc-contracts)
 - [Avro events](#avro-events)
 - [CI and container images](#ci-and-container-images)
@@ -80,6 +81,7 @@ com.ppossatto.<pkg>/
 |---|---|
 | Virtual threads | `application.yaml` → `spring.threads.virtual.enabled` |
 | Log format | `src/main/resources/logback-spring.xml` (`LOG_PATTERN`) |
+| Error responses, their log and their metric | `adapter/in/web/ApiExceptionHandler`, `adapter/in/error/ErrorReporter`, `domain/model/DependencyException` |
 | Traces, metrics and logs | `config/ObservabilityConfig.java`, `application.yaml` → `management`, `jdbc` |
 | Keycloak JWT validation, realm roles as `ROLE_*` | `config/SecurityConfig.java` + `spring.security.oauth2.resourceserver.jwt.*` |
 | Connection settings (Postgres, mail, Valkey, Kafka, RustFS) | `application.yaml`, overridable through environment variables |
@@ -231,6 +233,7 @@ Every connection setting has a local default and can be overridden:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
+| `APP_ERRORS_EXPOSE_DEPENDENCY` | `false`. `true` in the `local` profile and in DEV, never in PROD |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | not set: traces and logs are not exported |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` (10% of the requests). Always 100% in the `local` profile |
 
@@ -254,6 +257,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
 | Traces | Grafana (http://localhost:3000) → Explore → Tempo |
 | Logs | Grafana → Explore → Loki, for example `{service_name="catalog-service"}` |
 | Metrics | Grafana → Explore → Prometheus, for example `jvm_memory_used_bytes{service="catalog-service"}` |
+| Errors | Grafana → Dashboards → Platform → Errors |
 | Alerts | Grafana → Alerting. Messages: http://localhost:8090/alerts |
 
 A trace opens its logs, and a log line opens its trace.
@@ -261,6 +265,31 @@ A trace opens its logs, and a log line opens its trace.
 - Every service in `prometheus.yaml` that is not running appears as down, also on your machine.
 - Alert thresholds and durations: `infra/observability/grafana/provisioning/alerting/rules.yaml`.
 - To write the `traceId` in code, inject `io.micrometer.tracing.Tracer`.
+
+## Errors
+
+The rules are in [ADR 0016](adr/0016-error-origin.md). A 5xx says where the error comes from:
+
+| Origin | Status | `source` |
+|---|---|---|
+| A bug or a wrong configuration of this service | `500` | `internal` |
+| Dependency not available | `503` | `dependency` |
+| Dependency did not answer in time | `504` | `dependency` |
+| Dependency answered with an error of its own | `502` | `dependency` |
+
+To find a failed request, take the `traceId` of the response and search in Grafana → Explore → Loki:
+`{service_name="catalog-service"} | trace_id="<traceId>"`. Tempo only has the sampled requests, 10% outside `local`.
+
+**A new outbound adapter** catches the exceptions of its client and throws `DependencyException`:
+
+- gRPC: `throw GrpcErrors.translate("<service>", e)`, in `adapter/out/grpc`.
+- Third-party HTTP API: no connection, `429` or `503` → `UNAVAILABLE`; timeout → `TIMEOUT`; any other 5xx → `INVALID_RESPONSE`.
+  A 4xx is a bug of this service: throw `IllegalStateException`. Example: `StripePaymentGatewayAdapter` in payment-service.
+- Postgres: nothing to do, `ErrorReporter` recognizes it.
+
+The dependency name is a fixed word in lowercase (`catalog`, `stripe`, `storage`), never data of the request.
+
+**Business errors** (404, 409, 422) stay in the controller, with an `@ExceptionHandler` that returns a `ProblemDetail`.
 
 ## REST and gRPC contracts
 
