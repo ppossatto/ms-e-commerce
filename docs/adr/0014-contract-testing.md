@@ -24,7 +24,7 @@ The first plan was Spring Cloud Contract for REST. It was dropped for two reason
 | Kafka | `contracts/avro/<service>/<topic>.avsc` | Apicurio, see [0013](0013-schema-registry-and-avro.md) |
 
 - **How the check works:** `scripts/check-contracts.sh` compares the contracts of the branch with the ones in `main`. A breaking change or a deleted contract fails the pull request. It also runs locally.
-- **Versions:** a breaking change needs a new version next to the current one (`v2`), and `v1` stays until nobody uses it. A compatible addition, such as a new optional field, stays in the same version.
+- **Versions:** a breaking change needs a new version next to the current one (`v2`), and `v1` stays until nobody uses it. A compatible addition, such as a new optional field, stays in the same version. A REST operation marked as `draft` can still change, see [0017](0017-rest-api-conventions.md).
 - **`buf breaking` uses the `FILE` category,** the strictest one. Renaming a field is breaking, even though the binary format allows it, because it changes the generated Java code.
 - **Generated code:** REST interfaces, gRPC stubs and the Angular client are generated from the contracts in every build and never committed. The Java package of the gRPC classes is `com.ppossatto.grpc.<service>.v<major>`. They stay in the adapters and in `config`.
 - **Errors:** the adapter translates the gRPC status into a domain exception. The rules are in [0016](0016-error-origin.md).
