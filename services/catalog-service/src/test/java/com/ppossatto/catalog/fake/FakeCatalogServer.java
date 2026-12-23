@@ -12,14 +12,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 
 /**
  * Catalog service in memory, without network: used by the integration tests and by the "local" profile.
  * It listens on the name given in the channel target ("in-process:NAME").
  */
 @TestConfiguration(proxyBeanMethods = false)
-@Import(InProcessChannels.class)
 public class FakeCatalogServer {
 
     /** The catalog has every SKU except this one. */
