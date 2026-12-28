@@ -25,6 +25,9 @@ import org.springframework.security.web.SecurityFilterChain;
  *   tokens keep the public issuer (http://localhost:8180).
  * - Keycloak realm roles (realm_access.roles) become ROLE_* authorities,
  *   so @PreAuthorize("hasRole('admin')") and hasRole(...) rules work.
+ * - The user is the "sub" claim: Authentication.getName() returns it. Usernames can change (ADR 0006).
+ *
+ * <p>This class is the same in every service. The public paths of each one are in PublicEndpoints.
  */
 @Configuration
 public class SecurityConfig {
@@ -33,14 +36,18 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(
-                        auth -> auth.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus")
-                                .permitAll()
-                                // Swagger UI: 404 unless the service has springdoc and it is enabled ("local" profile)
-                                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
-                                .permitAll()
-                                .anyRequest()
-                                .authenticated())
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus")
+                            .permitAll();
+                    // Swagger UI: 404 unless the service has springdoc and it is enabled ("local" profile)
+                    auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+                            .permitAll();
+                    PublicEndpoints.permit(auth);
+                    // The same in every service (ADR 0005)
+                    auth.requestMatchers("/api/v1/admin/**").hasRole("admin");
+                    auth.requestMatchers("/api/v1/seller/**").hasRole("seller");
+                    auth.anyRequest().authenticated();
+                })
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakConverter())))
                 .build();
     }
@@ -54,9 +61,8 @@ public class SecurityConfig {
         return decoder;
     }
 
-    private static JwtAuthenticationConverter keycloakConverter() {
+    static JwtAuthenticationConverter keycloakConverter() {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setPrincipalClaimName("preferred_username");
         converter.setJwtGrantedAuthoritiesConverter(realmRoles());
         return converter;
     }
