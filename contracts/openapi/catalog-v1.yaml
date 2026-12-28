@@ -17,6 +17,8 @@ tags:
   description: Every product. Needs the `admin` role.
 - name: Admin product images
   description: Images of a product. Needs the `admin` role.
+- name: Admin product stock
+  description: Stock of a product. Needs the `admin` role.
 
 paths:
   /api/v1/products:
@@ -187,7 +189,7 @@ paths:
               description: Bluetooth headphones with noise cancelling.
               categoryId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
               price: { amount: 9990, currency: EUR }
-              stockOnHand: 25
+              initialStock: 25
       responses:
         "201":
           description: Created
@@ -253,7 +255,8 @@ paths:
     put:
       tags: [Admin products]
       operationId: updateProduct
-      summary: Replace the data, the status and the stock of a product
+      summary: Replace the data and the status of a product
+      description: The stock does not change here. Use a stock adjustment.
       x-stability-level: draft
       requestBody:
         required: true
@@ -266,7 +269,6 @@ paths:
               description: Bluetooth headphones with noise cancelling.
               categoryId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
               price: { amount: 8990, currency: EUR }
-              stockOnHand: 25
               status: ACTIVE
               version: 3
       responses:
@@ -287,7 +289,7 @@ paths:
                 traceId: 4bf92f3577b34da6a3ce929d0e0e4736
         "422":
           description: |
-            `ACTIVE` without images, stock below the reserved units, unknown category, or a currency other than EUR
+            `ACTIVE` without images, unknown category, or a currency other than EUR
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/ProblemDetail" }
@@ -393,6 +395,53 @@ paths:
                 status: 422
                 title: Unprocessable Content
                 detail: An active product needs at least one image
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/products/{productId}/stock-adjustments:
+    parameters:
+    - $ref: "#/components/parameters/ProductId"
+    post:
+      tags: [Admin product stock]
+      operationId: adjustProductStock
+      summary: Add or remove units
+      description: The change is relative, so it never overwrites a sale made at the same time.
+      x-stability-level: draft
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: New for each adjustment, the same when a request is retried. A repeated key returns the first result.
+        schema: { type: string, format: uuid }
+        example: 3f1c2a84-6f0e-4b7e-9f55-2d6a1c9b7e10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StockAdjustmentRequest" }
+            example:
+              delta: 5
+              reason: Delivery from supplier
+      responses:
+        "200":
+          description: The stock after the adjustment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stock" }
+              example: { onHand: 30, reserved: 2, available: 28 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422":
+          description: Fewer units than the reserved ones would be left. Nothing changes.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: The stock cannot be lower than the 2 reserved units
                 traceId: 4bf92f3577b34da6a3ce929d0e0e4736
         "5XX": { $ref: "#/components/responses/ServerError" }
 
@@ -571,25 +620,27 @@ components:
 
     CreateProductRequest:
       type: object
-      required: [sku, name, description, categoryId, price, stockOnHand]
+      required: [sku, name, description, categoryId, price, initialStock]
       properties:
         sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 5000 }
         categoryId: { type: string, format: uuid }
         price: { $ref: "#/components/schemas/Money" }
-        stockOnHand: { type: integer, minimum: 0, description: Units in the warehouse }
+        initialStock:
+          type: integer
+          minimum: 0
+          description: Units in the warehouse. Later changes are stock adjustments.
 
     UpdateProductRequest:
       type: object
-      required: [sku, name, description, categoryId, price, stockOnHand, status, version]
+      required: [sku, name, description, categoryId, price, status, version]
       properties:
         sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 5000 }
         categoryId: { type: string, format: uuid }
         price: { $ref: "#/components/schemas/Money" }
-        stockOnHand: { type: integer, minimum: 0, description: Units in the warehouse. Never below the reserved ones. }
         status: { $ref: "#/components/schemas/EditableProductStatus" }
         version: { type: integer, format: int64, description: The one received when the product was read }
 
@@ -620,6 +671,13 @@ components:
         onHand: { type: integer, description: Units in the warehouse }
         reserved: { type: integer, description: Units of orders not paid yet }
         available: { type: integer, description: "`onHand - reserved`" }
+
+    StockAdjustmentRequest:
+      type: object
+      required: [delta]
+      properties:
+        delta: { type: integer, description: "Units to add, or to remove when negative. `0` answers 400." }
+        reason: { type: string, maxLength: 200 }
 
     ProductImage:
       type: object
