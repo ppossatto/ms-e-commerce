@@ -66,7 +66,7 @@ class KeycloakServiceTokenIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"503, UNAVAILABLE", "500, INVALID_RESPONSE"})
+    @CsvSource({"429, UNAVAILABLE", "503, UNAVAILABLE", "500, INVALID_RESPONSE"})
     void anErrorOfKeycloakIsADependencyError(int status, Kind kind) {
         keycloak.stubFor(post("/token").willReturn(aResponse().withStatus(status)));
 

@@ -63,7 +63,9 @@ public class KeycloakServiceToken implements Supplier<String> {
         return switch (NestedExceptionUtils.getMostSpecificCause(e)) {
             case HttpConnectTimeoutException _ -> new DependencyException("keycloak", Kind.UNAVAILABLE, e);
             case HttpTimeoutException _ -> new DependencyException("keycloak", Kind.TIMEOUT, e);
-            case IOException _, HttpServerErrorException.ServiceUnavailable _ ->
+            case IOException _,
+                    HttpClientErrorException.TooManyRequests _,
+                    HttpServerErrorException.ServiceUnavailable _ ->
                 new DependencyException("keycloak", Kind.UNAVAILABLE, e);
             // Wrong client or secret: Keycloak works, the configuration of this service is wrong
             case HttpClientErrorException _, OAuth2AuthorizationException _ ->
