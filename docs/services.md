@@ -89,6 +89,7 @@ com.ppossatto.<pkg>/
 | Kafka topic names | `application.yaml` → `app.kafka.topics` |
 | Avro serializer and deserializer with the schema registry | `application.yaml` → `spring.kafka`, checked by `SchemaRegistryIT` |
 | gRPC client with a default deadline, one channel per service called | `application.yaml` → `spring.grpc.client.channel`, `config/GrpcClientConfig.java` |
+| Token of the service in its gRPC calls, and check of the calling service | `config/GrpcSecurityConfig.java`, `adapter/out/thirdparty/KeycloakServiceToken`; allowed callers in `config/GrpcAccessRules.java` |
 | In-memory gRPC servers for the tests and the `local` profile | `src/test/java/.../fake/` |
 | WireMock for third-party APIs in the `local` profile | `src/test/java/.../local/`, `src/test/resources/application-local.yaml`, `src/test/resources/wiremock/` |
 | Unit, integration and architecture tests | `src/test/java/...` |
@@ -241,6 +242,8 @@ Every connection setting has a local default and can be overridden:
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/app`, `<pkg>_svc`, empty |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/commerce` |
 | `KEYCLOAK_JWK_SET_URI` | `<issuer>/protocol/openid-connect/certs` |
+| `KEYCLOAK_TOKEN_URI` | `<issuer>/protocol/openid-connect/token` |
+| `CLIENT_SECRET` | empty. Secret of the service in Keycloak, only if it calls other services |
 | `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` |
 | `VALKEY_URL` | `redis://localhost:6379` |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` |
@@ -251,8 +254,8 @@ Every connection setting has a local default and can be overridden:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | not set: traces and logs are not exported |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` (10% of the requests). Always 100% in the `local` profile |
 
-When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` to the internal address
-(`http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs`) and keep
+When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` and `KEYCLOAK_TOKEN_URI` to the internal address
+(`http://keycloak:8080/realms/<realm>/protocol/openid-connect/certs` and `.../token`) and keep
 `KEYCLOAK_ISSUER_URI` on the public one. The issuer must match the `iss` claim of the tokens.
 
 ## Observability
@@ -349,8 +352,18 @@ It shows the contract, so it also lists operations without a controller yet: tho
 2. Write the adapter in `adapter/out/grpc`. It implements a port and maps the messages to the domain.
 3. Add a fake server in `src/test/java/.../fake/` and its `in-process:<service>` channel in
    `application-local.yaml`. Use `ItemFlowIT` and `FakeCatalogServer` of the template as the example.
+4. The first time a service calls another one, it needs a client in Keycloak ([ADR 0018](adr/0018-grpc-authentication.md)):
+   - copy the client `order-service` in `commerce-realm.json`, with the name of the service and `${<PKG>_CLIENT_SECRET}`;
+   - add that variable to the `keycloak` service in `infra/compose.yaml` and to `infra/.env.example`;
+   - run the service with the same value in `CLIENT_SECRET`.
 
-To expose a gRPC API, add `spring-boot-starter-grpc-server` to the `pom.xml` of the service.
+The token is added to every call. The adapter does nothing for it.
+
+### Exposing a gRPC API
+
+1. Add `spring-boot-starter-grpc-server` to the `pom.xml` of the service and set `spring.grpc.server.port` (HTTP port + 1000).
+2. List the services that may call each method in `config/GrpcAccessRules.java`. Any other call is rejected.
+3. When the user matters, add a `sub` field to the request. The called service never receives the token of the user.
 
 ## Avro events
 
@@ -548,6 +561,9 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | Apicurio does not start: `password authentication failed for user "registry_svc"` | The volume is older than the role. Run the two `registry_svc` lines of `01-schemas.sh` manually or recreate the volume. |
 | `contracts-api` fails | The change breaks the consumers of the contract. Create a `v2` or keep the old field. |
 | `UNAVAILABLE` or `DEADLINE_EXCEEDED` when calling another service | Check the channel target (`<SERVICE>_GRPC_TARGET`) and that the service is running. |
+| `Keycloak rejected the client of this service` | `CLIENT_SECRET` is empty or different from the one in Keycloak, or the service has no client in the realm. |
+| `PERMISSION_DENIED` when calling another service | The method has no rule for the calling service. Add it to `GrpcAccessRules` of the called one. |
+| `required variable ..._CLIENT_SECRET is missing a value` | Add the variables of `infra/.env.example` to `infra/.env`. Generate each value with `openssl rand -hex 32`. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
 | A target is `down` in http://localhost:9090/targets but the service is running | On Linux, the firewall can block the containers from reaching the host. Allow the Docker networks: `sudo ufw allow from 172.16.0.0/12 to any port 8081:8086 proto tcp`. |
 | No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |

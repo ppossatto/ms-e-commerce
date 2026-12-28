@@ -172,6 +172,11 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HOSTNAME: http://localhost:8180
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Secrets of the service clients, read by the realm file. Without a value Keycloak would use the
+      # text "${...}" as the secret, so Compose stops instead.
+      ORDER_CLIENT_SECRET: ${ORDER_CLIENT_SECRET:?set it in infra/.env}
+      PAYMENT_CLIENT_SECRET: ${PAYMENT_CLIENT_SECRET:?set it in infra/.env}
+      NOTIFICATIONS_CLIENT_SECRET: ${NOTIFICATIONS_CLIENT_SECRET:?set it in infra/.env}
     depends_on:
       postgres:
         condition: service_healthy
