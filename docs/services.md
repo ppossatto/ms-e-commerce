@@ -200,7 +200,7 @@ or run the two SQL lines for that service manually.
 | `seller@example.com` | `seller` | `seller`, `customer` |
 
 - Their ids are fixed, so the `sub` stays the same when the realm is created again.
-- New accounts and "Forgot password" send an email to Mailpit.
+- "Forgot password" sends an email to Mailpit.
 - Keycloak ignores the file when the realm already exists. After changing it, delete the realm in the admin console
   (*Realm settings* → *Action* → *Delete*) and run `docker compose restart keycloak`. The accounts created by hand are lost.
 
