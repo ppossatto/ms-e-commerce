@@ -20,5 +20,7 @@ The store is public, and three roles come from Keycloak.
 ## Consequences
 
 - Every service validates the JWT itself.
+- `SecurityConfig` is the same in every service and holds the rules of `/api/v1/admin/**` and `/api/v1/seller/**`. The public paths of each service are in `PublicEndpoints`.
+- An `admin` does not enter `/api/v1/seller/**`: it manages the products of any seller under `/api/v1/admin/**`.
 - Ownership is checked in the use cases, not only in `SecurityConfig`.
 - The storefront only returns products with status `ACTIVE`.

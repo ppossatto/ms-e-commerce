@@ -176,7 +176,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      # Any *.json realm export placed here is imported on startup.
+      # <realm>-realm.json is imported on startup, only when the realm does not exist yet.
       - ./security/keycloak:/opt/keycloak/data/import:ro
 
   # ---------------------------------------------------------------- Observability (ADR 0015)
