@@ -47,6 +47,17 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/commerce}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/commerce/protocol/openid-connect/certs}
+      # Token of this service for its gRPC calls (ADR 0018). Only a service that calls others needs the secret.
+      client:
+        registration:
+          service:
+            provider: keycloak
+            client-id: ${spring.application.name}
+            client-secret: ${CLIENT_SECRET:}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/commerce/protocol/openid-connect/token}
 
   # Native Spring Boot properties: picked up automatically once the matching starter is added.
   data:

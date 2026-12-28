@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
 
 class ServerErrorGrpcHandlerTest {
 
@@ -44,5 +46,15 @@ class ServerErrorGrpcHandlerTest {
         assertThat(handler.handleException(Status.NOT_FOUND.asRuntimeException()))
                 .isNull();
         assertThat(handler.handleException(new AccessDeniedException("no"))).isNull();
+        assertThat(handler.handleException(new BadCredentialsException("no"))).isNull();
+    }
+
+    @Test
+    void keycloakDownIsNotAWrongToken() {
+        AuthenticationServiceException noKeys = new AuthenticationServiceException("no keys");
+        DependencyException failure = new DependencyException("keycloak", Kind.UNAVAILABLE, noKeys);
+        given(errors.report(noKeys)).willReturn(Optional.of(failure));
+
+        assertThat(handler.handleException(noKeys).getStatus().getCode()).isEqualTo(Status.Code.UNAVAILABLE);
     }
 }
