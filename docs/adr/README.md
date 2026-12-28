@@ -19,3 +19,4 @@
 | [0015](0015-observability.md) | Observability | Accepted |
 | [0016](0016-error-origin.md) | Error origin in the responses | Accepted |
 | [0017](0017-rest-api-conventions.md) | REST API conventions | Accepted |
+| [0018](0018-grpc-authentication.md) | Authentication of the gRPC calls between services | Accepted |

@@ -48,6 +48,36 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:4200/*"
       }
+    },
+    {
+      "clientId": "order-service",
+      "description": "Calls other services (ADR 0018)",
+      "publicClient": false,
+      "secret": "${ORDER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "payment-service",
+      "description": "Calls other services (ADR 0018)",
+      "publicClient": false,
+      "secret": "${PAYMENT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "notifications-service",
+      "description": "Calls other services (ADR 0018)",
+      "publicClient": false,
+      "secret": "${NOTIFICATIONS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false
     }
   ],
   "scopeMappings": [
