@@ -5,7 +5,7 @@
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
   "resetPasswordAllowed": true,
-  "verifyEmail": true,
+  "verifyEmail": false,
   "roles": {
     "realm": [
       { "name": "admin", "description": "Manages the whole store" },
