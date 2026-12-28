@@ -1,0 +1,98 @@
+{
+  "realm": "ppossatto",
+  "displayName": "E-commerce",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "resetPasswordAllowed": true,
+  "verifyEmail": true,
+  "roles": {
+    "realm": [
+      { "name": "admin", "description": "Manages the whole store" },
+      { "name": "customer", "description": "Buys. Every new account has it." },
+      { "name": "seller", "description": "Manages its own products" },
+      {
+        "name": "default-roles-ppossatto",
+        "description": "Roles of a new account",
+        "composite": true,
+        "composites": {
+          "realm": ["customer"],
+          "client": { "account": ["view-profile", "manage-account"] }
+        }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-ppossatto" },
+  "clients": [
+    {
+      "clientId": "swagger-ui",
+      "name": "Swagger UI",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://localhost:8081/swagger-ui/oauth2-redirect.html"],
+      "webOrigins": ["http://localhost:8081"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    },
+    {
+      "clientId": "frontend",
+      "name": "Store",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "scopeMappings": [
+    { "client": "swagger-ui", "roles": ["admin", "customer", "seller"] },
+    { "client": "frontend", "roles": ["admin", "customer", "seller"] }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin@example.com",
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "admin" }],
+      "realmRoles": ["admin"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "customer@example.com",
+      "email": "customer@example.com",
+      "emailVerified": true,
+      "firstName": "Carla",
+      "lastName": "Customer",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "customer" }],
+      "realmRoles": ["default-roles-ppossatto"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "seller@example.com",
+      "email": "seller@example.com",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Seller",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "seller" }],
+      "realmRoles": ["default-roles-ppossatto", "seller"]
+    }
+  ],
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@example.com",
+    "fromDisplayName": "E-commerce"
+  }
+}
