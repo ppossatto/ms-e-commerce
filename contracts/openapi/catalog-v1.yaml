@@ -15,6 +15,8 @@ tags:
   description: Storefront. Only `ACTIVE` products, without login.
 - name: Admin products
   description: Every product. Needs the `admin` role.
+- name: Admin product images
+  description: Images of a product. Needs the `admin` role.
 
 paths:
   /api/v1/products:
@@ -313,7 +315,7 @@ paths:
     parameters:
     - $ref: "#/components/parameters/ProductId"
     post:
-      tags: [Admin products]
+      tags: [Admin product images]
       operationId: addProductImage
       summary: Add an image after the current ones
       description: JPEG, PNG or WebP, up to 5 MB, up to 5 images per product. The first one is the main image.
@@ -372,7 +374,7 @@ paths:
       schema: { type: string, format: uuid }
       example: 8a1e4b0c-5a57-4a65-8f0b-0c6d1f2e3a01
     delete:
-      tags: [Admin products]
+      tags: [Admin product images]
       operationId: deleteProductImage
       summary: Remove an image
       x-stability-level: draft
