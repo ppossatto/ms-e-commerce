@@ -456,8 +456,8 @@ components:
       description: Login of the local Keycloak, used by Swagger UI
       flows:
         authorizationCode:
-          authorizationUrl: http://localhost:8180/realms/ppossatto/protocol/openid-connect/auth
-          tokenUrl: http://localhost:8180/realms/ppossatto/protocol/openid-connect/token
+          authorizationUrl: http://localhost:8180/realms/commerce/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/commerce/protocol/openid-connect/token
           scopes: {}
 
   parameters:

@@ -1,5 +1,5 @@
 {
-  "realm": "ppossatto",
+  "realm": "commerce",
   "displayName": "E-commerce",
   "enabled": true,
   "registrationAllowed": true,
@@ -12,7 +12,7 @@
       { "name": "customer", "description": "Buys. Every new account has it." },
       { "name": "seller", "description": "Manages its own products" },
       {
-        "name": "default-roles-ppossatto",
+        "name": "default-roles-commerce",
         "description": "Roles of a new account",
         "composite": true,
         "composites": {
@@ -22,7 +22,7 @@
       }
     ]
   },
-  "defaultRole": { "name": "default-roles-ppossatto" },
+  "defaultRole": { "name": "default-roles-commerce" },
   "clients": [
     {
       "clientId": "swagger-ui",
@@ -75,7 +75,7 @@
       "lastName": "Customer",
       "enabled": true,
       "credentials": [{ "type": "password", "value": "customer" }],
-      "realmRoles": ["default-roles-ppossatto"]
+      "realmRoles": ["default-roles-commerce"]
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
@@ -86,7 +86,7 @@
       "lastName": "Seller",
       "enabled": true,
       "credentials": [{ "type": "password", "value": "seller" }],
-      "realmRoles": ["default-roles-ppossatto", "seller"]
+      "realmRoles": ["default-roles-commerce", "seller"]
     }
   ],
   "smtpServer": {
