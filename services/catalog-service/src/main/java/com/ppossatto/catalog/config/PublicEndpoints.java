@@ -1,5 +1,6 @@
 package com.ppossatto.catalog.config;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 
@@ -8,8 +9,8 @@ final class PublicEndpoints {
 
     private PublicEndpoints() {}
 
-    // Example: auth.requestMatchers(HttpMethod.GET, "/api/v1/products").permitAll();
     static void permit(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
-        // Nothing is public yet
+        auth.requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/{productId}")
+                .permitAll();
     }
 }
