@@ -142,6 +142,20 @@ services:
       rustfs-perms:
         condition: service_completed_successfully
 
+  # Creates the buckets and ends. In DEV and PROD this is part of the deploy, not of the services.
+  rustfs-init:
+    image: curlimages/curl:8.23.0
+    entrypoint: ["sh", "/init/buckets.sh"]
+    environment:
+      RUSTFS_S3_URL: http://rustfs:9000
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+    volumes:
+      - ./data/rustfs/init:/init:ro
+    depends_on:
+      rustfs:
+        condition: service_started
+
   mailpit:
     image: axllent/mailpit:v1.34
     ports:
