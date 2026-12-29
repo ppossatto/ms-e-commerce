@@ -555,6 +555,7 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | `[<name>] unknown template version` | Run `git fetch`. If it still fails, that version never reached `main`: use `--from <commit>` with the template commit the service was last synced with. |
 | Many conflicts in one sync | The service diverged a lot in that file. Resolve them once: the next sync starts from the new base. |
 | A synced file brought back example code | That file is missing from `EXAMPLE_FILES_REGEX`. Add it, discard the sync and run it again. |
+| `Migration checksum mismatch` or `applied migration not resolved locally` | The local database ran another version of a migration. Create only the schema of that service again: `DROP SCHEMA <pkg>_svc CASCADE; CREATE SCHEMA <pkg>_svc AUTHORIZATION <pkg>_svc;`. Its local data is lost. |
 | New service has no database schema | `01-schemas.sh` runs only on an empty volume. Run its SQL lines manually or recreate the volume. |
 | `Could not resolve artifact reference by content` when publishing | The schema is not registered. Run `./scripts/avro-registry.py register --url <registry>`. |
 | `REJECTED ... HTTP 409` | The schema cannot read events of an earlier version. Add a default to the new field or create a `v2` topic. Locally, a rejected experiment can also be a version you registered before: use another topic name or delete the subject. |
