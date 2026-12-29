@@ -7,7 +7,6 @@ import com.ppossatto.catalog.domain.model.Page;
 import com.ppossatto.catalog.domain.model.Product;
 import com.ppossatto.catalog.domain.model.ProductDetails;
 import com.ppossatto.catalog.domain.model.ProductDetails.CategoryName;
-import com.ppossatto.catalog.domain.model.ProductDetails.Image;
 import com.ppossatto.catalog.domain.model.ProductSearch;
 import com.ppossatto.catalog.domain.model.ProductStatus;
 import com.ppossatto.catalog.domain.model.Stock;
@@ -30,19 +29,14 @@ class ProductPersistenceAdapter implements ProductRepository {
             SELECT p.id, p.seller_id, p.category_id, p.sku, p.name, p.description, p.price_cents, p.currency,
                    p.status, p.version, c.name AS category_name, c.slug AS category_slug,
                    COALESCE(s.on_hand, 0) AS on_hand, COALESCE(s.reserved, 0) AS reserved,
-                   image.id AS image_id, image.object_key, image.position
-            """;
+            """ + ProductImages.MAIN_IMAGE_COLUMNS;
 
     // With the main image only
     private static final String TABLES = """
             FROM product p
             JOIN category c ON c.id = p.category_id
             LEFT JOIN stock s ON s.product_id = p.id
-            LEFT JOIN LATERAL (
-                SELECT i.id, i.object_key, i.position FROM product_image i
-                WHERE i.product_id = p.id ORDER BY i.position LIMIT 1) image ON TRUE
-            WHERE p.deleted_at IS NULL
-            """;
+            """ + ProductImages.JOIN_MAIN_IMAGE + "WHERE p.deleted_at IS NULL ";
 
     // A filter that is null does not filter
     private static final String FILTERS = """
@@ -117,14 +111,8 @@ class ProductPersistenceAdapter implements ProductRepository {
                 .param(id)
                 .query(ProductPersistenceAdapter::toDetails)
                 .optional()
-                .map(found -> new ProductDetails(found.product(), found.category(), found.stock(), findImages(id)));
-    }
-
-    private List<Image> findImages(UUID productId) {
-        return db.sql("SELECT id, object_key, position FROM product_image WHERE product_id = ? ORDER BY position")
-                .param(productId)
-                .query(Image.class)
-                .list();
+                .map(found -> new ProductDetails(
+                        found.product(), found.category(), found.stock(), ProductImages.findAll(db, id)));
     }
 
     @Override
@@ -168,13 +156,10 @@ class ProductPersistenceAdapter implements ProductRepository {
                 new Money(row.getLong("price_cents"), row.getString("currency")),
                 ProductStatus.valueOf(row.getString("status")),
                 row.getLong("version"));
-        UUID imageId = row.getObject("image_id", UUID.class);
         return new ProductDetails(
                 product,
                 new CategoryName(categoryId, row.getString("category_name"), row.getString("category_slug")),
                 new Stock(row.getInt("on_hand"), row.getInt("reserved")),
-                imageId == null
-                        ? List.of()
-                        : List.of(new Image(imageId, row.getString("object_key"), row.getInt("position"))));
+                ProductImages.mainImage(row));
     }
 }
