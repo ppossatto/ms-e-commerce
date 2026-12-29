@@ -1,0 +1,72 @@
+// Stock of the products (ADR 0001). Only order-service may call it (GrpcAccessRules of catalog-service).
+syntax = "proto3";
+
+package ppossatto.catalog.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "com.ppossatto.grpc.catalog.v1";
+
+service StockService {
+  // Reserves the units of an order for some minutes: all the items or none.
+  //
+  // The same order with the same items can be sent again, for example after a timeout: it answers the first reservation
+  // and reserves nothing more.
+  //
+  // INVALID_ARGUMENT: a wrong id, a quantity lower than 1, a repeated product, no items or more than 100.
+  // FAILED_PRECONDITION: the order has another reservation, with other items or already released.
+  // ABORTED: another request of the same order was running. Try again.
+  rpc Reserve(ReserveRequest) returns (ReserveResponse);
+
+  // Units that can be sold now, without reserving them. One answer per product, in the same order.
+  //
+  // INVALID_ARGUMENT: a wrong id, no products or more than 100.
+  rpc GetAvailability(GetAvailabilityRequest) returns (GetAvailabilityResponse);
+}
+
+message ReserveRequest {
+  // UUID
+  string order_id = 1;
+  repeated ReserveItem items = 2;
+}
+
+message ReserveItem {
+  // UUID
+  string product_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveResponse {
+  oneof result {
+    Reserved reserved = 1;
+    // Not an error: the customer has to change the order. Nothing was reserved.
+    NotEnoughStock not_enough_stock = 2;
+  }
+}
+
+message Reserved {
+  // The units are released some time after this moment if the order is not paid.
+  google.protobuf.Timestamp expires_at = 1;
+}
+
+message NotEnoughStock {
+  // Only the items without enough units
+  repeated ProductAvailability products = 1;
+}
+
+message ProductAvailability {
+  // UUID
+  string product_id = 1;
+  // 0 also when the product does not exist or is not in the store.
+  int32 available = 2;
+}
+
+message GetAvailabilityRequest {
+  // UUIDs
+  repeated string product_ids = 1;
+}
+
+message GetAvailabilityResponse {
+  repeated ProductAvailability products = 1;
+}
