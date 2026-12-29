@@ -2,10 +2,12 @@ package com.ppossatto.catalog.config;
 
 import com.ppossatto.catalog.application.CategoryService;
 import com.ppossatto.catalog.application.ProductService;
+import com.ppossatto.catalog.application.StockService;
 import com.ppossatto.catalog.application.StoreService;
 import com.ppossatto.catalog.domain.port.out.CategoryRepository;
 import com.ppossatto.catalog.domain.port.out.ProductRepository;
 import com.ppossatto.catalog.domain.port.out.ShownCategories;
+import com.ppossatto.catalog.domain.port.out.StockRepository;
 import com.ppossatto.catalog.domain.port.out.StoreProductRepository;
 import com.ppossatto.catalog.domain.port.out.Transactions;
 import org.springframework.context.annotation.Bean;
@@ -29,5 +31,10 @@ public class UseCaseConfig {
     @Bean
     StoreService storeService(StoreProductRepository repository) {
         return new StoreService(repository);
+    }
+
+    @Bean
+    StockService stockService(StockRepository repository, Transactions transactions) {
+        return new StockService(repository, transactions);
     }
 }
