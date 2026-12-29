@@ -2,16 +2,23 @@ package com.ppossatto.catalog.adapter.in.grpc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 
 import com.ppossatto.catalog.adapter.in.error.ErrorReporter;
+import com.ppossatto.catalog.domain.model.BusinessRuleException;
+import com.ppossatto.catalog.domain.model.ConflictException;
 import com.ppossatto.catalog.domain.model.DependencyException;
 import com.ppossatto.catalog.domain.model.DependencyException.Kind;
+import com.ppossatto.catalog.domain.model.NotFoundException;
 import io.grpc.Status;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -28,6 +35,23 @@ class ServerErrorGrpcHandlerTest {
         given(errors.report(failure)).willReturn(Optional.of(failure));
 
         assertThat(handler.handleException(failure).getStatus().getCode()).isEqualTo(code);
+    }
+
+    static Stream<Arguments> businessErrors() {
+        return Stream.of(
+                Arguments.of(new NotFoundException("Not here"), Status.Code.NOT_FOUND),
+                Arguments.of(new ConflictException("Not here"), Status.Code.ABORTED),
+                Arguments.of(new BusinessRuleException("Not here"), Status.Code.FAILED_PRECONDITION));
+    }
+
+    @ParameterizedTest
+    @MethodSource("businessErrors")
+    void aBusinessErrorShowsItsMessage(RuntimeException error, Status.Code code) {
+        Status status = handler.handleException(error).getStatus();
+
+        assertThat(status.getCode()).isEqualTo(code);
+        assertThat(status.getDescription()).isEqualTo("Not here");
+        then(errors).shouldHaveNoInteractions();
     }
 
     @Test
