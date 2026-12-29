@@ -2,17 +2,24 @@ package com.ppossatto.template.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 
 import com.ppossatto.template.adapter.in.error.ErrorReporter;
+import com.ppossatto.template.domain.model.BusinessRuleException;
+import com.ppossatto.template.domain.model.ConflictException;
 import com.ppossatto.template.domain.model.DependencyException;
 import com.ppossatto.template.domain.model.DependencyException.Kind;
+import com.ppossatto.template.domain.model.NotFoundException;
 import io.micrometer.tracing.Tracer;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -57,6 +64,25 @@ class ApiExceptionHandlerTest {
         assertThat(result).bodyJson().extractingPath("$.source").isEqualTo("internal");
         assertThat(result).bodyJson().extractingPath("$.traceId").isEqualTo(TRACE_ID);
         assertThat(result).bodyText().doesNotContain("secret");
+    }
+
+    static Stream<Arguments> businessErrors() {
+        return Stream.of(
+                Arguments.of(new NotFoundException("Not here"), 404),
+                Arguments.of(new ConflictException("Not here"), 409),
+                Arguments.of(new BusinessRuleException("Not here"), 422));
+    }
+
+    @ParameterizedTest
+    @MethodSource("businessErrors")
+    void aBusinessErrorShowsItsMessage(RuntimeException error, int status) {
+        MvcTestResult result = call(error, true);
+
+        assertThat(result).hasStatus(status);
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("Not here");
+        assertThat(result).bodyJson().extractingPath("$.traceId").isEqualTo(TRACE_ID);
+        assertThat(result).bodyText().doesNotContain("source");
+        then(errors).shouldHaveNoInteractions();
     }
 
     @Test
