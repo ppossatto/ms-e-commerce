@@ -467,7 +467,9 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "422":
-          description: Fewer units than the reserved ones would be left. Nothing changes.
+          description: |
+            Fewer units than the reserved ones would be left, or the `Idempotency-Key` belongs to another adjustment.
+            Nothing changes.
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/ProblemDetail" }
@@ -888,7 +890,11 @@ components:
       type: object
       required: [delta]
       properties:
-        delta: { type: integer, description: "Units to add, or to remove when negative. `0` answers 400." }
+        delta:
+          type: integer
+          minimum: -1000000
+          maximum: 1000000
+          description: Units to add, or to remove when negative. `0` answers 400.
         reason: { type: string, maxLength: 200 }
 
     ProductImage:

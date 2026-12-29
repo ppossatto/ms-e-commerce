@@ -1,5 +1,6 @@
 package com.ppossatto.catalog.adapter.out.persistence;
 
+import com.ppossatto.catalog.domain.model.Stock;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -25,5 +26,14 @@ class StockJpaEntity {
     StockJpaEntity(UUID productId, int onHand) {
         this.productId = productId;
         this.onHand = onHand;
+    }
+
+    void change(Stock stock) {
+        this.onHand = stock.onHand();
+        this.reserved = stock.reserved();
+    }
+
+    Stock toDomain() {
+        return new Stock(onHand, reserved);
     }
 }
