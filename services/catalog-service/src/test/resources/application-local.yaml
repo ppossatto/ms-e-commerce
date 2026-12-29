@@ -17,7 +17,13 @@ spring:
       # One self-contained schema per event, as in contracts/avro (no separate nested types).
       apicurio.registry.dereference-schema: true
 
-app.errors.expose-dependency: true
+app:
+  errors:
+    expose-dependency: true
+  storage:
+    s3: # config/application.yaml changes them for the tests
+      access-key: ${RUSTFS_ACCESS_KEY}
+      secret-key: ${RUSTFS_SECRET_KEY}
 
 management:
   tracing:

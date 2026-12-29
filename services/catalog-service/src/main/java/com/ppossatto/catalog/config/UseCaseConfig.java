@@ -1,11 +1,14 @@
 package com.ppossatto.catalog.config;
 
 import com.ppossatto.catalog.application.CategoryService;
+import com.ppossatto.catalog.application.ProductImageService;
 import com.ppossatto.catalog.application.ProductService;
 import com.ppossatto.catalog.application.ReservationService;
 import com.ppossatto.catalog.application.StockService;
 import com.ppossatto.catalog.application.StoreService;
 import com.ppossatto.catalog.domain.port.out.CategoryRepository;
+import com.ppossatto.catalog.domain.port.out.ImageStorage;
+import com.ppossatto.catalog.domain.port.out.ProductImageRepository;
 import com.ppossatto.catalog.domain.port.out.ProductRepository;
 import com.ppossatto.catalog.domain.port.out.ReservationRepository;
 import com.ppossatto.catalog.domain.port.out.ShownCategories;
@@ -31,6 +34,15 @@ public class UseCaseConfig {
     ProductService productService(
             ProductRepository repository, ShownCategories shownCategories, Transactions transactions) {
         return new ProductService(repository, shownCategories, transactions);
+    }
+
+    @Bean
+    ProductImageService productImageService(
+            ProductRepository products,
+            ProductImageRepository images,
+            ImageStorage storage,
+            Transactions transactions) {
+        return new ProductImageService(products, images, storage, transactions);
     }
 
     @Bean
