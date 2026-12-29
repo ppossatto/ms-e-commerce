@@ -442,7 +442,7 @@ files change in `services/<name>/`, `build-parent/` or `contracts/`.
 |---|---|---|---|
 | Pull request | yes | yes (if `SONAR_TOKEN` is available) | no |
 | Push to `main` | yes | yes | no |
-| Tag `<name>/v<semver>` | yes | yes | `ghcr.io/<owner>/<name>:<semver>` and `:latest` |
+| Tag `<name>/v<semver>` | yes | no: `main` already analyzed the commit | `ghcr.io/<owner>/<name>:<semver>` and `:latest` |
 | Manual run (*Run workflow*) | yes | yes | `ghcr.io/<owner>/<name>:sha-<short-sha>` |
 
 The workflow is trunk-based: `main` is always releasable, and a release is a tag.
@@ -626,6 +626,8 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |
 | `Failed to export` in the logs of a service | The endpoint is set but the collector is not running. The service keeps working. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
+| The first run of a new service on `main` fails in the quality gate, and Sonar shows *Not computed* | Sonar has nothing to compare with yet. Set *Administration → New Code* in the project (30 days), and run the job again. |
+| Keycloak or RustFS rejects the passwords of a new `infra/.env` | The terminal has older ones exported, and Compose prefers them. Open a new terminal. |
 | Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `ppossatto_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
 | Sonar fails saying Automatic Analysis is enabled | Turn off Automatic Analysis for that project in SonarQube Cloud. |
 | Tag pushed but no image | The tag must be exactly `<name>/v<version>`, e.g. `order-service/v1.2.0`. |
