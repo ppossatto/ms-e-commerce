@@ -7,6 +7,8 @@ wiremock:
 # Only this profile registers schemas by itself, so events can be tried before they are merged.
 spring:
   kafka:
+    listener:
+      auto-startup: true # config/application.yaml turns it off for the tests
     properties:
       apicurio.registry.auto-register: true
       # One self-contained schema per event, as in contracts/avro (no separate nested types).

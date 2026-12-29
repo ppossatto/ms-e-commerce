@@ -58,6 +58,8 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: io.apicurio.registry.serde.avro.AvroKafkaSerializer
     consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest # a new consumer also reads the events that are already in the topic
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       # A message that cannot be read goes to the error handler instead of blocking the partition.
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
@@ -75,6 +77,8 @@ spring:
       # The schema must already be registered (scripts/avro-registry.py). Only "local" registers by itself.
       apicurio.registry.auto-register: false
       apicurio.registry.canonicalize: true
+      # The schemas already read keep working while the registry is down.
+      apicurio.registry.fault-tolerant-refresh: true
       # Deserialize to the generated classes instead of GenericRecord.
       apicurio.registry.use-specific-avro-reader: true
     # The trace continues in the consumer of the event.

@@ -1,0 +1,5 @@
+# Only for the tests, on top of src/main/resources/application.yaml. The "local" profile puts the real values back.
+spring:
+  kafka:
+    listener:
+      auto-startup: false # otherwise every test would read the events of the local Kafka

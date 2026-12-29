@@ -10,6 +10,8 @@ spring:
     server:
       port: 9081 # config/application.yaml changes it for the tests
   kafka:
+    listener:
+      auto-startup: true # config/application.yaml turns it off for the tests
     properties:
       apicurio.registry.auto-register: true
       # One self-contained schema per event, as in contracts/avro (no separate nested types).
