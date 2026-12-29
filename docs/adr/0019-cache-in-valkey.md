@@ -10,7 +10,8 @@ The store asks for the categories on every page, and the list needs a count of t
 
 ## Decision
 
-- **A cache is optional.** If Valkey fails, the data comes from the database and the request goes on. The failure is a `WARN` and counts in `dependency_errors_total{dependency="cache"}` ([0016](0016-error-origin.md)).
+- **A cache is optional.** If Valkey fails, the data comes from the database and the request goes on. The failure counts in `dependency_errors_total{dependency="cache"}`, and its alert goes to ntfy ([0016](0016-error-origin.md)).
+- **The log has one `ERROR` line per minute at most,** without the stack trace. The other dependencies write a `WARN` for each failed request, but here no request fails, and every one would write two.
 - **It never makes a request wait.** A command waits 500 ms at most, and fails at once when there is no connection. Valkey is not part of the health check of the service.
 - **The use case cleans it, after the commit.** Before the commit, another request would store the old data again.
 - **Every entry expires,** the categories in 5 minutes. This covers the cases where the cleaning fails.

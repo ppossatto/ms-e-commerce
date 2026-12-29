@@ -40,7 +40,7 @@ How each error is translated:
 - **A filter covers the errors of the other filters.** An exception handler only sees the errors of the controllers.
 - **A request waits at most 5 seconds for a database connection.** The default is 30.
 - **A gRPC server** answers `UNAVAILABLE` or `DEADLINE_EXCEEDED` when a dependency failed, and `INTERNAL` for a bug. The next service in the chain can then apply the same table.
-- **Log and metric:** dependency errors are `WARN` and count in `dependency_errors_total{dependency, kind}`. Internal errors are `ERROR`. Grafana has a dashboard and an alert per dependency.
+- **Log and metric:** dependency errors are `WARN` (the cache has its own rule, [0019](0019-cache-in-valkey.md)) and count in `dependency_errors_total{dependency, kind}`. Internal errors are `ERROR`. Grafana has a dashboard and an alert per dependency.
 
 ## Consequences
 
