@@ -10,7 +10,7 @@ final class PublicEndpoints {
     private PublicEndpoints() {}
 
     static void permit(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
-        auth.requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/{productId}")
+        auth.requestMatchers(HttpMethod.GET, "/api/v1/products", "/api/v1/products/{productId}", "/api/v1/categories")
                 .permitAll();
     }
 }

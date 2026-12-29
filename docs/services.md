@@ -316,6 +316,18 @@ The dependency name is a fixed word in lowercase (`catalog`, `stripe`, `storage`
 
 The caller reads their message, so it never has internal data. A controller needs no `@ExceptionHandler`.
 
+## Cache
+
+The rules are in [ADR 0019](adr/0019-cache-in-valkey.md). `catalog-service` is the example.
+
+1. Add `spring-boot-starter-cache` and `spring-boot-starter-data-redis` to the `pom.xml` of the service.
+2. Copy `config/CacheConfig.java` and `config/CacheFailures.java`, the timeouts and `management.health.redis` of
+   `application.yaml`, and the `valkey` container of `TestcontainersConfiguration`.
+3. Declare each cache in `CacheConfig`, with its type and its time to live.
+4. Write the adapter in `adapter/out/cache`, with `@Cacheable` and `@CacheEvict`. The use case calls the second one after the commit.
+
+To see what is in the cache: `docker compose exec valkey valkey-cli keys 'catalog:*'`, from `infra`.
+
 ## REST and gRPC contracts
 
 The rules are in [ADR 0014](adr/0014-contract-testing.md).

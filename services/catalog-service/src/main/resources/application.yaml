@@ -52,6 +52,14 @@ spring:
   data:
     redis: # spring-boot-starter-data-redis (Valkey speaks the Redis protocol)
       url: ${VALKEY_URL:redis://localhost:6379}
+      # Without the cache a request is only slower, so it does not wait for it (ADR 0019).
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
+  cache:
+    redis:
+      enable-statistics: true # hits and misses in Prometheus
   kafka: # Avro events in the Confluent wire format (ADR 0013)
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -104,6 +112,9 @@ springdoc:
     enabled: false
 
 management:
+  health:
+    redis:
+      enabled: false # the service also works without Valkey
   endpoints:
     web:
       exposure:

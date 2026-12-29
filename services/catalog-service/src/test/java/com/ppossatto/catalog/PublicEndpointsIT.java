@@ -15,7 +15,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 /**
  * Only the operations with "security: []" in the contract work without login.
- * Their controllers arrive with #6: until then a 404 means that the rules let the request pass.
+ * The controllers of the products arrive with #6: until then a 404 means that the rules let the request pass.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -45,6 +45,9 @@ class PublicEndpointsIT {
         "POST,   /api/v1/products,             401",
         "DELETE, " + PRODUCT + ",              401",
         "GET,    " + PRODUCT + "/other,        401",
+        "GET,    /api/v1/categories,           200",
+        "POST,   /api/v1/categories,           401",
+        "GET,    /api/v1/admin/categories,     401",
         "GET,    /api/v1/admin/products,       401",
         "POST,   /api/v1/admin/products,       401"
     })
