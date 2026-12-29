@@ -834,8 +834,8 @@ components:
       type: object
       required: [sku, name, description, categoryId, price, initialStock]
       properties:
-        sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        sku: { type: string, minLength: 1, maxLength: 64, pattern: '^.*\S.*$', description: Unique for each seller }
+        name: { type: string, minLength: 1, maxLength: 200, pattern: '^.*\S.*$' }
         description: { type: string, maxLength: 5000 }
         categoryId: { type: string, format: uuid }
         price: { $ref: "#/components/schemas/Money" }
@@ -848,8 +848,8 @@ components:
       type: object
       required: [sku, name, description, categoryId, price, status, version]
       properties:
-        sku: { type: string, minLength: 1, maxLength: 64, description: Unique for each seller }
-        name: { type: string, minLength: 1, maxLength: 200 }
+        sku: { type: string, minLength: 1, maxLength: 64, pattern: '^.*\S.*$', description: Unique for each seller }
+        name: { type: string, minLength: 1, maxLength: 200, pattern: '^.*\S.*$' }
         description: { type: string, maxLength: 5000 }
         categoryId: { type: string, format: uuid }
         price: { $ref: "#/components/schemas/Money" }
