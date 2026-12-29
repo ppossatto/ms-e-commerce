@@ -250,6 +250,7 @@ Every connection setting has a local default and can be overridden:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
+| `STORAGE_PUBLIC_URL` | `http://localhost:9000/catalog`. Where the browser reads the product images (catalog-service) |
 | `APP_ERRORS_EXPOSE_DEPENDENCY` | `false`. `true` in the `local` profile and in DEV, never in PROD |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | not set: traces and logs are not exported |
 | `TRACING_SAMPLING_PROBABILITY` | `0.1` (10% of the requests). Always 100% in the `local` profile |

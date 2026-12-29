@@ -97,6 +97,8 @@ app:
   errors:
     expose-dependency: ${APP_ERRORS_EXPOSE_DEPENDENCY:false}
   storage:
+    # Where the browser reads the product images: this address + "/" + the key in the database (ADR 0003).
+    public-url: ${STORAGE_PUBLIC_URL:http://localhost:9000/catalog}
     s3:
       endpoint: ${RUSTFS_S3_URL:http://localhost:9000}
   kafka:
