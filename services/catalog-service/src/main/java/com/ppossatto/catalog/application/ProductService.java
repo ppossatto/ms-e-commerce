@@ -7,6 +7,7 @@ import com.ppossatto.catalog.domain.model.NotFoundException;
 import com.ppossatto.catalog.domain.model.Page;
 import com.ppossatto.catalog.domain.model.Product;
 import com.ppossatto.catalog.domain.model.ProductDetails;
+import com.ppossatto.catalog.domain.model.ProductSearch;
 import com.ppossatto.catalog.domain.port.in.CreateProductUseCase;
 import com.ppossatto.catalog.domain.port.in.DeleteProductUseCase;
 import com.ppossatto.catalog.domain.port.in.FindProductsUseCase;
