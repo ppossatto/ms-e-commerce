@@ -62,6 +62,8 @@ class CatalogSchemaIT {
             ck_category_slug              | UPDATE category SET slug = 'Not a slug'
             ck_category_status            | UPDATE category SET status = 'OTHER'
             ck_category_parent            | UPDATE category SET parent_id = id
+            ck_product_category           | UPDATE product SET category_id = NULL
+            ck_product_category           | DELETE FROM category
             ck_product_price              | UPDATE product SET price_cents = -1
             ck_product_currency           | UPDATE product SET currency = 'USD'
             ck_product_status             | UPDATE product SET status = 'OTHER'
@@ -84,6 +86,19 @@ class CatalogSchemaIT {
                 .update();
 
         assertRejected(constraint, () -> db.sql(update).update());
+    }
+
+    @Test
+    void aDeletedProductDoesNotKeepItsCategoryAlive() {
+        UUID product = createProduct(HOUSE_SELLER, "SKU-1", "Mug", "");
+        db.sql("UPDATE product SET deleted_at = now()").update();
+
+        db.sql("DELETE FROM category").update();
+
+        assertThat(db.sql("SELECT id FROM product WHERE category_id IS NULL")
+                        .query(UUID.class)
+                        .list())
+                .containsExactly(product);
     }
 
     @Test
