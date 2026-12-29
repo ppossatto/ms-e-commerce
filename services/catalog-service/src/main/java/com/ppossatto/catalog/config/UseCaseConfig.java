@@ -2,14 +2,19 @@ package com.ppossatto.catalog.config;
 
 import com.ppossatto.catalog.application.CategoryService;
 import com.ppossatto.catalog.application.ProductService;
+import com.ppossatto.catalog.application.ReservationService;
 import com.ppossatto.catalog.application.StockService;
 import com.ppossatto.catalog.application.StoreService;
 import com.ppossatto.catalog.domain.port.out.CategoryRepository;
 import com.ppossatto.catalog.domain.port.out.ProductRepository;
+import com.ppossatto.catalog.domain.port.out.ReservationRepository;
 import com.ppossatto.catalog.domain.port.out.ShownCategories;
 import com.ppossatto.catalog.domain.port.out.StockRepository;
 import com.ppossatto.catalog.domain.port.out.StoreProductRepository;
 import com.ppossatto.catalog.domain.port.out.Transactions;
+import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -36,5 +41,20 @@ public class UseCaseConfig {
     @Bean
     StockService stockService(StockRepository repository, Transactions transactions) {
         return new StockService(repository, transactions);
+    }
+
+    @Bean
+    ReservationService reservationService(
+            StockRepository stocks,
+            ReservationRepository reservations,
+            Transactions transactions,
+            @Value("${app.stock.reservation-time}") Duration reservationTime,
+            @Value("${app.stock.release-grace}") Duration grace) {
+        return new ReservationService(
+                stocks,
+                reservations,
+                transactions,
+                Clock.systemUTC(),
+                new ReservationService.Times(reservationTime, grace));
     }
 }

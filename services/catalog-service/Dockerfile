@@ -7,5 +7,5 @@ WORKDIR /app
 COPY target/*.jar app.jar
 
 USER app
-EXPOSE 8081
+EXPOSE 8081 9081
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

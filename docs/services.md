@@ -61,7 +61,7 @@ com.ppossatto.<pkg>/
 │       └── out/          what the use cases need from outside (repositories, clients)
 ├── application/          use case implementations (only depend on ports)
 ├── adapter/
-│   ├── in/web/           REST controllers
+│   ├── in/               web (REST controllers), grpc (called by other services), scheduling (jobs)
 │   └── out/              persistence (JPA), grpc (other services), messaging,
 │                         thirdparty (external HTTP APIs)...
 └── config/               Spring wiring (use case beans, security)
@@ -250,6 +250,7 @@ Every connection setting has a local default and can be overridden:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
+| `STOCK_RESERVATION_TIME` | `15m`. How long the units of an order wait for its payment (catalog-service) |
 | `STORAGE_PUBLIC_URL` | `http://localhost:9000/catalog`. Where the browser reads the product images (catalog-service) |
 | `APP_ERRORS_EXPOSE_DEPENDENCY` | `false`. `true` in the `local` profile and in DEV, never in PROD |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | not set: traces and logs are not exported |

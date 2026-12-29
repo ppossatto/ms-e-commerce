@@ -10,6 +10,19 @@ public record Stock(int onHand, int reserved) {
         return onHand - reserved;
     }
 
+    /** Keeps units for an order. */
+    public Stock reserve(int quantity) {
+        if (quantity > available()) {
+            throw new IllegalArgumentException("Only " + available() + " units are available");
+        }
+        return new Stock(onHand, reserved + quantity);
+    }
+
+    /** The order will not be paid: its units can be sold again. */
+    public Stock release(int quantity) {
+        return new Stock(onHand, reserved - quantity);
+    }
+
     /** @param delta units to add, or to remove when negative */
     public Stock adjust(int delta) {
         long changed = (long) onHand + delta;

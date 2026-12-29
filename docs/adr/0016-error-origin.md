@@ -39,6 +39,7 @@ How each error is translated:
 - **Postgres and Keycloak are recognized in one place,** `ErrorReporter`. Their errors appear outside the adapters: when a transaction starts, or in a security filter.
 - **A filter covers the errors of the other filters.** An exception handler only sees the errors of the controllers.
 - **A request waits at most 5 seconds for a database connection.** The default is 30.
+- **The errors of the business** are `NotFoundException`, `ConflictException` and `BusinessRuleException`: 404, 409 and 422 in REST, and `NOT_FOUND`, `ABORTED` and `FAILED_PRECONDITION` in gRPC.
 - **A gRPC server** answers `UNAVAILABLE` or `DEADLINE_EXCEEDED` when a dependency failed, and `INTERNAL` for a bug. The next service in the chain can then apply the same table.
 - **Log and metric:** dependency errors are `WARN` (the cache has its own rule, [0019](0019-cache-in-valkey.md)) and count in `dependency_errors_total{dependency, kind}`. Internal errors are `ERROR`. Grafana has a dashboard and an alert per dependency.
 
