@@ -1,7 +1,10 @@
 package com.ppossatto.notifications.adapter.in.grpc;
 
 import com.ppossatto.notifications.adapter.in.error.ErrorReporter;
+import com.ppossatto.notifications.domain.model.BusinessRuleException;
+import com.ppossatto.notifications.domain.model.ConflictException;
 import com.ppossatto.notifications.domain.model.DependencyException;
+import com.ppossatto.notifications.domain.model.NotFoundException;
 import io.grpc.Status;
 import io.grpc.StatusException;
 import io.grpc.StatusRuntimeException;
@@ -36,6 +39,10 @@ class ServerErrorGrpcHandler implements GrpcExceptionHandler {
             // Chosen by the service itself, for example NOT_FOUND
             case StatusException _, StatusRuntimeException _ -> null;
             case AccessDeniedException _ -> null;
+            // The answers of the business. The caller reads their message.
+            case NotFoundException business -> answer(Status.NOT_FOUND, business);
+            case ConflictException business -> answer(Status.ABORTED, business);
+            case BusinessRuleException business -> answer(Status.FAILED_PRECONDITION, business);
             // AuthenticationServiceException is not a wrong token: Keycloak could not be reached to check it
             case AuthenticationException a when !(a instanceof AuthenticationServiceException) -> null;
             default ->
@@ -44,6 +51,10 @@ class ServerErrorGrpcHandler implements GrpcExceptionHandler {
                         .orElse(Status.INTERNAL)
                         .asException();
         };
+    }
+
+    private static StatusException answer(Status status, RuntimeException business) {
+        return status.withDescription(business.getMessage()).asException();
     }
 
     private static Status status(DependencyException failure) {
