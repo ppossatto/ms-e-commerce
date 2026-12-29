@@ -13,12 +13,16 @@ servers:
 tags:
 - name: Products
   description: Storefront. Only `ACTIVE` products, without login.
+- name: Categories
+  description: Storefront. Only the categories with something to sell, without login.
 - name: Admin products
   description: Every product. Needs the `admin` role.
 - name: Admin product images
   description: Images of a product. Needs the `admin` role.
 - name: Admin product stock
   description: Stock of a product. Needs the `admin` role.
+- name: Admin categories
+  description: Every category. Needs the `admin` role.
 
 paths:
   /api/v1/products:
@@ -122,6 +126,35 @@ paths:
                 reviewCount: 128
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/categories:
+    get:
+      tags: [Categories]
+      operationId: listCategories
+      summary: Categories of the store
+      description: |
+        Two levels, in alphabetical order. A category is in the list when it is `ACTIVE` and it, or one of its
+        subcategories in the list, has an `ACTIVE` product. A `HIDDEN` category also hides its subcategories.
+      x-stability-level: draft
+      security: []
+      responses:
+        "200":
+          description: The categories. Empty when there is nothing to sell.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreCategoryList" }
+              example:
+                items:
+                - id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+                  name: Electronics
+                  slug: electronics
+                  productCount: 42
+                  subcategories:
+                  - id: 3c1d2b7a-9e4f-4d6b-8a5c-2f7e1b0d4c22
+                    name: Headphones
+                    slug: headphones
+                    productCount: 12
         "5XX": { $ref: "#/components/responses/ServerError" }
 
   /api/v1/admin/products:
@@ -446,6 +479,157 @@ paths:
         "5XX": { $ref: "#/components/responses/ServerError" }
 
 # Operations are protected unless they declare "security: []".
+  /api/v1/admin/categories:
+    get:
+      tags: [Admin categories]
+      operationId: listAdminCategories
+      summary: List every category
+      description: Without pages. In alphabetical order, each one followed by its subcategories.
+      x-stability-level: draft
+      responses:
+        "200":
+          description: Every category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCategoryList" }
+              example:
+                items:
+                - id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+                  name: Electronics
+                  slug: electronics
+                  description: Everything with a plug.
+                  status: ACTIVE
+                  productCount: 30
+                  version: 2
+                - id: 3c1d2b7a-9e4f-4d6b-8a5c-2f7e1b0d4c22
+                  parent: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                  name: Headphones
+                  slug: headphones
+                  status: HIDDEN
+                  productCount: 12
+                  version: 0
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Admin categories]
+      operationId: createCategory
+      summary: Create a category
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCategoryRequest" }
+            example:
+              name: Headphones
+              parentId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+              status: ACTIVE
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCategory" }
+              example:
+                id: 3c1d2b7a-9e4f-4d6b-8a5c-2f7e1b0d4c22
+                parent: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                name: Headphones
+                slug: headphones
+                status: ACTIVE
+                productCount: 0
+                version: 0
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Another category has this slug
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: "Slug already in use: headphones"
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422": { $ref: "#/components/responses/CategoryRuleBroken" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/categories/{categoryId}:
+    parameters:
+    - $ref: "#/components/parameters/CategoryId"
+    put:
+      tags: [Admin categories]
+      operationId: updateCategory
+      summary: Change a category
+      description: It replaces every field. Without `parentId` it becomes a category of the first level.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCategoryRequest" }
+            example:
+              name: Headphones
+              slug: headphones
+              description: With and without cable.
+              parentId: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11
+              status: HIDDEN
+              version: 0
+      responses:
+        "200":
+          description: The category
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCategory" }
+              example:
+                id: 3c1d2b7a-9e4f-4d6b-8a5c-2f7e1b0d4c22
+                parent: { id: 0b8e7c1e-3f55-4b0e-9d0a-6f0f6f1f2a11, name: Electronics, slug: electronics }
+                name: Headphones
+                slug: headphones
+                description: With and without cable.
+                status: HIDDEN
+                productCount: 12
+                version: 1
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/CategoryNotFound" }
+        "409":
+          description: The category changed after it was read (old `version`), or another one has this slug
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: The category was changed by someone else. Read it again.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422": { $ref: "#/components/responses/CategoryRuleBroken" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    delete:
+      tags: [Admin categories]
+      operationId: deleteCategory
+      summary: Delete a category without products or subcategories
+      x-stability-level: draft
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/CategoryNotFound" }
+        "409":
+          description: It has products, of any status, or subcategories. Nothing changes.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: The category has products. Move them or hide the category.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
 security:
 - keycloak: []
 
@@ -467,6 +651,12 @@ components:
       required: true
       schema: { type: string, format: uuid }
       example: 5d0c7a52-2c0e-4a7d-9a53-1f1d7f3f0c01
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 3c1d2b7a-9e4f-4d6b-8a5c-2f7e1b0d4c22
     Page:
       name: page
       in: query
@@ -521,6 +711,28 @@ components:
             status: 404
             title: Not Found
             detail: Product not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    CategoryNotFound:
+      description: It does not exist
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 404
+            title: Not Found
+            detail: Category not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    CategoryRuleBroken:
+      description: |
+        The parent does not exist, has a parent of its own or is the category itself, the category with a new parent
+        has subcategories, or no slug can be made from the name
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 422
+            title: Unprocessable Content
+            detail: A subcategory cannot have subcategories
             traceId: 4bf92f3577b34da6a3ce929d0e0e4736
     ServerError:
       description: "`500` internal, `502`, `503` or `504` when a dependency failed (ADR 0016)"
@@ -694,6 +906,101 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         slug: { type: string }
+
+    StoreCategoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/StoreCategory" }
+
+    StoreCategory:
+      type: object
+      required: [id, name, slug, productCount, subcategories]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        productCount:
+          type: integer
+          format: int64
+          description: "`ACTIVE` products, also the ones of its subcategories"
+        subcategories:
+          type: array
+          items: { $ref: "#/components/schemas/StoreSubcategory" }
+
+    StoreSubcategory:
+      type: object
+      required: [id, name, slug, productCount]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        productCount: { type: integer, format: int64, description: "`ACTIVE` products" }
+
+    AdminCategoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminCategory" }
+
+    AdminCategory:
+      type: object
+      required: [id, name, slug, status, productCount, version]
+      properties:
+        id: { type: string, format: uuid }
+        parent: { $ref: "#/components/schemas/CategorySummary" }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/CategoryStatus" }
+        productCount:
+          type: integer
+          format: int64
+          description: Products of any status in this category, without the ones of its subcategories
+        version: { type: integer, format: int64, description: Send it back in the `PUT` }
+
+    CreateCategoryRequest:
+      type: object
+      required: [name, status]
+      properties:
+        name: { $ref: "#/components/schemas/CategoryName" }
+        slug: { $ref: "#/components/schemas/CategorySlug" }
+        description: { type: string, maxLength: 500 }
+        parentId: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/CategoryStatus" }
+
+    UpdateCategoryRequest:
+      type: object
+      required: [name, slug, status, version]
+      properties:
+        name: { $ref: "#/components/schemas/CategoryName" }
+        slug: { $ref: "#/components/schemas/CategorySlug" }
+        description: { type: string, maxLength: 500 }
+        parentId: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/CategoryStatus" }
+        version: { type: integer, format: int64, description: The one received when the category was read }
+
+    CategoryName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^.*\S.*$'
+
+    CategorySlug:
+      type: string
+      description: Part of the address of the category. Unique. Made from the name when a new category has none.
+      minLength: 1
+      maxLength: 120
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+
+    CategoryStatus:
+      type: string
+      description: "`HIDDEN` takes the category and its subcategories out of the store"
+      enum: [ACTIVE, HIDDEN]
 
     RatingAverage:
       type: number
