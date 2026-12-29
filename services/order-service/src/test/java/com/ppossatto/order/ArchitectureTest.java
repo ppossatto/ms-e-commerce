@@ -31,6 +31,7 @@ class ArchitectureTest {
                     "com.google.protobuf..",
                     "com.ppossatto.grpc..");
 
+    // allowEmptyShould: a service may not have use cases or adapters yet.
     @ArchTest
     static final ArchRule applicationDoesNotKnowAdaptersOrFrameworks = noClasses()
             .that()
@@ -46,9 +47,9 @@ class ArchitectureTest {
                     "com.ppossatto.events..",
                     "io.grpc..",
                     "com.google.protobuf..",
-                    "com.ppossatto.grpc..");
+                    "com.ppossatto.grpc..")
+            .allowEmptyShould(true);
 
-    // allowEmptyShould: a service may not have inbound or outbound adapters yet.
     @ArchTest
     static final ArchRule inboundAdaptersDoNotUseOutboundAdapters = noClasses()
             .that()

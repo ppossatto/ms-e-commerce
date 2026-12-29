@@ -11,6 +11,7 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:18-alpine");
+        // The user has the name of the schema, as in the real database: plain SQL finds the tables
+        return new PostgreSQLContainer("postgres:18-alpine").withUsername("notifications_svc");
     }
 }
