@@ -34,6 +34,15 @@ class ReservationPersistenceAdapter implements ReservationRepository {
     }
 
     @Override
+    public Optional<Reservation> lock(UUID orderId) {
+        return db.sql("SELECT order_id, status, expires_at FROM stock_reservation WHERE order_id = ? FOR UPDATE")
+                .param(orderId)
+                .query(Header.class)
+                .optional()
+                .map(this::withItems);
+    }
+
+    @Override
     public void add(Reservation reservation) {
         try {
             db.sql("INSERT INTO stock_reservation (order_id, status, expires_at) VALUES (?, ?, ?)")

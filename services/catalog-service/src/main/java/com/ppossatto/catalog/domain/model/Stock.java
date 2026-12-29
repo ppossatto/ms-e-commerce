@@ -23,6 +23,16 @@ public record Stock(int onHand, int reserved) {
         return new Stock(onHand, reserved - quantity);
     }
 
+    /** The order was paid: its reserved units leave the warehouse. */
+    public Stock sell(int quantity) {
+        return new Stock(onHand - quantity, reserved - quantity);
+    }
+
+    /** A paid order was cancelled before it was shipped: its units come back. */
+    public Stock restock(int quantity) {
+        return adjust(quantity);
+    }
+
     /** @param delta units to add, or to remove when negative */
     public Stock adjust(int delta) {
         long changed = (long) onHand + delta;

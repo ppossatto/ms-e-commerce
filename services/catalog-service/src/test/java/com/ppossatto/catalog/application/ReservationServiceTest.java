@@ -127,6 +127,73 @@ class ReservationServiceTest {
         then(reservations).should().changeStatus(ORDER, ReservationStatus.RELEASED);
     }
 
+    @Test
+    void aPaidOrderTakesItsUnitsOutOfTheStock() {
+        givenAReservation(ReservationStatus.PENDING);
+        given(stocks.lockAll(ITEMS.keySet())).willReturn(Map.of(MUG, new Stock(9, 2), CUP, new Stock(5, 3)));
+
+        assertThat(service.confirm(ORDER)).isTrue();
+
+        then(stocks).should().update(MUG, new Stock(7, 0));
+        then(stocks).should().update(CUP, new Stock(4, 2));
+        then(reservations).should().changeStatus(ORDER, ReservationStatus.CONFIRMED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(names = {"CONFIRMED", "RELEASED"})
+    void onlyAPendingReservationIsConfirmed(ReservationStatus status) {
+        givenAReservation(status);
+
+        assertThat(service.confirm(ORDER)).isFalse();
+
+        thenNothingChanged();
+    }
+
+    @Test
+    void cancellingAnUnpaidOrderReleasesItsUnits() {
+        givenAReservation(ReservationStatus.PENDING);
+        given(stocks.lockAll(ITEMS.keySet())).willReturn(Map.of(MUG, new Stock(9, 2), CUP, new Stock(5, 3)));
+
+        assertThat(service.cancel(ORDER)).isTrue();
+
+        then(stocks).should().update(MUG, new Stock(9, 0));
+        then(stocks).should().update(CUP, new Stock(5, 2));
+        then(reservations).should().changeStatus(ORDER, ReservationStatus.RELEASED);
+    }
+
+    @Test
+    void cancellingAPaidOrderPutsItsUnitsBack() {
+        givenAReservation(ReservationStatus.CONFIRMED);
+        given(stocks.lockAll(ITEMS.keySet())).willReturn(Map.of(MUG, new Stock(7, 0), CUP, new Stock(4, 2)));
+
+        assertThat(service.cancel(ORDER)).isTrue();
+
+        then(stocks).should().update(MUG, new Stock(9, 0));
+        then(stocks).should().update(CUP, new Stock(5, 2));
+        then(reservations).should().changeStatus(ORDER, ReservationStatus.RELEASED);
+    }
+
+    @Test
+    void aReleasedReservationIsNotReleasedAgain() {
+        givenAReservation(ReservationStatus.RELEASED);
+
+        assertThat(service.cancel(ORDER)).isFalse();
+
+        thenNothingChanged();
+    }
+
+    @Test
+    void anOrderWithoutReservationIsIgnored() {
+        assertThat(service.confirm(ORDER)).isFalse();
+        assertThat(service.cancel(ORDER)).isFalse();
+
+        thenNothingChanged();
+    }
+
+    private void givenAReservation(ReservationStatus status) {
+        given(reservations.lock(ORDER)).willReturn(Optional.of(new Reservation(ORDER, ITEMS, status, NOW)));
+    }
+
     private void thenNothingChanged() {
         then(stocks).should(never()).update(any(), any());
         then(reservations).should(never()).add(any());

@@ -5,6 +5,8 @@ import com.ppossatto.catalog.domain.model.ProductAvailability;
 import com.ppossatto.catalog.domain.model.Reservation;
 import com.ppossatto.catalog.domain.model.ReservationStatus;
 import com.ppossatto.catalog.domain.model.Stock;
+import com.ppossatto.catalog.domain.port.in.CancelReservationUseCase;
+import com.ppossatto.catalog.domain.port.in.ConfirmReservationUseCase;
 import com.ppossatto.catalog.domain.port.in.FindAvailabilityUseCase;
 import com.ppossatto.catalog.domain.port.in.ReleaseExpiredReservationsUseCase;
 import com.ppossatto.catalog.domain.port.in.ReserveStockUseCase;
@@ -20,9 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
 public class ReservationService
-        implements ReserveStockUseCase, FindAvailabilityUseCase, ReleaseExpiredReservationsUseCase {
+        implements ReserveStockUseCase,
+                FindAvailabilityUseCase,
+                ConfirmReservationUseCase,
+                CancelReservationUseCase,
+                ReleaseExpiredReservationsUseCase {
 
     private static final Stock NOTHING = new Stock(0, 0);
 
@@ -96,6 +103,31 @@ public class ReservationService
                 .toList();
     }
 
+    /** Only from PENDING: the approval of an order already cancelled is ignored, and payment-service refunds it. */
+    @Override
+    public boolean confirm(UUID orderId) {
+        return transactions.run(() -> {
+            Optional<Reservation> pending =
+                    reservations.lock(orderId).filter(reservation -> reservation.status() == ReservationStatus.PENDING);
+            pending.ifPresent(reservation -> change(reservation, ReservationStatus.CONFIRMED, Stock::sell));
+            return pending.isPresent();
+        });
+    }
+
+    @Override
+    public boolean cancel(UUID orderId) {
+        return transactions.run(() -> {
+            Optional<Reservation> active = reservations
+                    .lock(orderId)
+                    .filter(reservation -> reservation.status() != ReservationStatus.RELEASED);
+            active.ifPresent(reservation -> change(
+                    reservation,
+                    ReservationStatus.RELEASED,
+                    reservation.status() == ReservationStatus.CONFIRMED ? Stock::restock : Stock::release));
+            return active.isPresent();
+        });
+    }
+
     /** One transaction per reservation, so that the products are locked only for a moment. */
     @Override
     public int releaseExpired() {
@@ -109,14 +141,18 @@ public class ReservationService
 
     private boolean releaseOne(Instant before) {
         Optional<Reservation> expired = reservations.lockExpired(before);
-        expired.ifPresent(reservation -> {
-            Map<UUID, Stock> locked = stocks.lockAll(reservation.quantities().keySet());
-            reservation
-                    .quantities()
-                    .forEach((product, quantity) ->
-                            stocks.update(product, locked.get(product).release(quantity)));
-            reservations.changeStatus(reservation.orderId(), ReservationStatus.RELEASED);
-        });
+        expired.ifPresent(reservation -> change(reservation, ReservationStatus.RELEASED, Stock::release));
         return expired.isPresent();
+    }
+
+    /** Always the reservation first and then its products, so that two changes never wait for each other. */
+    private void change(
+            Reservation reservation, ReservationStatus status, BiFunction<Stock, Integer, Stock> stockChange) {
+        Map<UUID, Stock> locked = stocks.lockAll(reservation.quantities().keySet());
+        reservation
+                .quantities()
+                .forEach((product, quantity) ->
+                        stocks.update(product, stockChange.apply(locked.get(product), quantity)));
+        reservations.changeStatus(reservation.orderId(), status);
     }
 }
