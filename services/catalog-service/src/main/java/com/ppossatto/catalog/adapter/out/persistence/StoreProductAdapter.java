@@ -95,7 +95,8 @@ class StoreProductAdapter implements StoreProductRepository {
             params.put("maxPrice", search.maxPrice());
         }
         if (search.minRating() != null) {
-            sql.append("AND r.rating_sum >= :minRating * r.review_count ");
+            // Rounded like the response: a product that shows 4.0 is found with 4
+            sql.append("AND round(r.rating_sum::numeric / r.review_count, 1) >= :minRating ");
             params.put("minRating", search.minRating());
         }
         if (search.onlyInStock()) {
