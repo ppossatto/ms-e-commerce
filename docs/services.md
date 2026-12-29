@@ -81,7 +81,7 @@ com.ppossatto.<pkg>/
 |---|---|
 | Virtual threads | `application.yaml` → `spring.threads.virtual.enabled` |
 | Log format | `src/main/resources/logback-spring.xml` (`LOG_PATTERN`) |
-| Error responses, their log and their metric | `adapter/in/web/ApiExceptionHandler`, `adapter/in/error/ErrorReporter`, `domain/model/DependencyException` |
+| Error responses, their log and their metric | `adapter/in/web/ApiExceptionHandler`, `adapter/in/error/ErrorReporter`, `domain/model/*Exception` |
 | Traces, metrics and logs | `config/ObservabilityConfig.java`, `application.yaml` → `management`, `jdbc` |
 | Keycloak JWT validation, realm roles as `ROLE_*`, the `sub` as user | `config/SecurityConfig.java` + `spring.security.oauth2.resourceserver.jwt.*` |
 | Access rules: `admin` in `/api/v1/admin/**`, `seller` in `/api/v1/seller/**`, login in the rest | `config/SecurityConfig.java`; public paths of the service in `config/PublicEndpoints.java` |
@@ -306,7 +306,15 @@ To find a failed request, take the `traceId` of the response and search in Grafa
 
 The dependency name is a fixed word in lowercase (`catalog`, `stripe`, `storage`), never data of the request.
 
-**Business errors** (404, 409, 422) stay in the controller, with an `@ExceptionHandler` that returns a `ProblemDetail`.
+**Business errors** are domain exceptions. The use case throws them, and `ApiExceptionHandler` turns them into the response:
+
+| Exception | Status |
+|---|---|
+| `NotFoundException` | `404` |
+| `ConflictException` | `409` |
+| `BusinessRuleException` | `422` |
+
+The caller reads their message, so it never has internal data. A controller needs no `@ExceptionHandler`.
 
 ## REST and gRPC contracts
 

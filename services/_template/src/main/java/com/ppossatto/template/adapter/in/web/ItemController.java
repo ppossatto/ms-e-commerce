@@ -1,7 +1,6 @@
 package com.ppossatto.template.adapter.in.web;
 
 import com.ppossatto.template.domain.model.Item;
-import com.ppossatto.template.domain.model.ItemNotInCatalogException;
 import com.ppossatto.template.domain.port.in.CreateItemUseCase;
 import com.ppossatto.template.domain.port.in.CreateItemUseCase.CreateItemCommand;
 import com.ppossatto.template.domain.port.in.FindItemUseCase;
@@ -9,10 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.net.URI;
 import java.util.UUID;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -45,12 +41,6 @@ class ItemController {
     @GetMapping("/{id}")
     ResponseEntity<ItemResponse> findById(@PathVariable UUID id) {
         return ResponseEntity.of(findItem.findById(id).map(ItemResponse::from));
-    }
-
-    /** Business errors are handled here. The rest is in ApiExceptionHandler. */
-    @ExceptionHandler(ItemNotInCatalogException.class)
-    ProblemDetail handleNotInCatalog(ItemNotInCatalogException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(422), ex.getMessage());
     }
 
     record CreateItemRequest(@NotBlank String sku, @NotBlank String name) {}
