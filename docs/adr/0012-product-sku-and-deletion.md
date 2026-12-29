@@ -12,6 +12,7 @@ Each seller brings its own item codes (SKU), and orders and stock returns keep p
 
 - Products are identified by a UUID. The SKU is only a code for people.
 - The SKU is unique per seller: `UNIQUE (seller_id, sku)`.
+- The products created by an admin belong to the house seller, "Store". Its fixed id is `00000000-0000-4000-8000-000000000000`, created by the first migration.
 - Deleting a product fills `deleted_at`. The row stays, but the product leaves every list and cannot be ordered.
 - `product.seller_id` is the Keycloak `sub` from the JWT and has **no foreign key** to the `seller` projection. The projection is filled by `customer.seller-approved.v1`, so an approved seller could create a product before the event arrives.
 

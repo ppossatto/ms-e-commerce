@@ -11,11 +11,6 @@ spring:
       apicurio.registry.auto-register: true
       # One self-contained schema per event, as in contracts/avro (no separate nested types).
       apicurio.registry.dereference-schema: true
-  grpc:
-    client:
-      channel:
-        catalog:
-          target: in-process:catalog
 
 app.errors.expose-dependency: true
 

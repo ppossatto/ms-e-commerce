@@ -83,15 +83,6 @@ spring:
     listener:
       observation-enabled: true
 
-  # Other services are called only through gRPC (ADR 0014). One channel per service.
-  grpc:
-    client:
-      channel:
-        catalog:
-          target: ${CATALOG_GRPC_TARGET:static://localhost:9081}
-          default:
-            deadline: 2s # without it, a call waits forever for a service that does not answer
-
 # Application-specific properties (no Spring Boot equivalent).
 app:
   # Name of the dependency that failed in the 5xx responses. Never in PROD (ADR 0016).
