@@ -32,9 +32,11 @@ services/_template ──new-service.sh──► services/<name>     (once, at c
 |---|---|
 | `scripts/new-service.sh <name>` | Generates a new service from the template |
 | `scripts/sync-service.sh <name>` | Applies template changes to an existing service (3-way merge) |
-| `scripts/lib/template.sh` | Shared logic (renaming rules, example files). Sourced by both scripts, never run directly |
+| `scripts/create-env.sh` | Creates `infra/.env` with random passwords |
+| `scripts/run-local.sh <name>` | Runs a service with the `local` profile and the passwords of `infra/.env` |
+| `scripts/lib/template.sh` | Shared logic (renaming rules, example files). Sourced by the other scripts, never run directly |
 
-Both scripts use the same renaming logic, so a synced file looks exactly as if the service
+`new-service.sh` and `sync-service.sh` use the same renaming logic, so a synced file looks exactly as if the service
 had been generated from the current template.
 
 ## Prerequisites
@@ -171,9 +173,8 @@ git add -A && git commit -m "Add order-service"
 ### Infrastructure
 
 ```bash
-cd infra
-cp .env.example .env      # first time only: fill in the passwords
-docker compose up -d
+./scripts/create-env.sh          # first time only
+(cd infra && docker compose up -d)
 ```
 
 | Component | Host address | UI |
@@ -208,9 +209,11 @@ or run the two SQL lines for that service manually.
 ### The service
 
 ```bash
-cd services/order-service
-mvn spring-boot:test-run -Dspring-boot.run.profiles=local
+./scripts/run-local.sh order-service
 ```
+
+It takes `DB_PASSWORD`, `CLIENT_SECRET` and the RustFS keys from `infra/.env`. To set another variable, write it
+before the command: `SERVER_PORT=9999 ./scripts/run-local.sh order-service`.
 
 The `local` profile calls nothing outside the service. Other services are in-memory gRPC servers,
 the classes in `src/test/java/.../fake/`. Third-party HTTP APIs are answered by an embedded WireMock
@@ -267,9 +270,7 @@ The reasons are in [ADR 0015](adr/0015-observability.md). Start the tools, then 
 
 ```bash
 (cd infra && docker compose --profile observability up -d)
-cd services/catalog-service
-OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 \
-  mvn spring-boot:test-run -Dspring-boot.run.profiles=local
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 ./scripts/run-local.sh catalog-service
 ```
 
 | To see | Where |
@@ -450,11 +451,18 @@ Tags are prefixed with the service name, so each service is versioned independen
 ### Releasing a service
 
 ```bash
-git tag order-service/v1.2.0
+git checkout main && git pull
+git tag -a order-service/v1.2.0 -m "order-service v1.2.0"
 git push origin order-service/v1.2.0
 ```
 
-Use [semantic versioning](https://semver.org/). Tag pushes always run the workflow, even
+Before the tag:
+
+- `main` is green, with the Sonar quality gate.
+- No operation of the release is a draft in the contract: remove `x-stability-level: draft` ([ADR 0017](adr/0017-rest-api-conventions.md)).
+- A manual run of the workflow publishes the image as `sha-<short-sha>`. Run it locally once.
+
+The version is only in the tag, never in the `pom.xml`. Use [semantic versioning](https://semver.org/). Tag pushes always run the workflow, even
 though the `paths` filter does not match: GitHub does not evaluate path filters for tag pushes.
 
 Publishing uses the built-in `GITHUB_TOKEN`, so no secret is needed. Images are private
@@ -472,14 +480,14 @@ Settings live in `build-parent/pom.xml`:
 | Property | Value |
 |---|---|
 | `sonar.host.url` | `https://sonarcloud.io` |
-| `sonar.organization` | your SonarQube Cloud organization key |
-| `sonar.projectKey` | `${sonar.organization}_${project.artifactId}` (e.g. `ppossatto_order-service`) |
+| `sonar.organization` | `ppossatto-1`, the key of the SonarQube Cloud organization (not its name) |
+| `sonar.projectKey` | `ppossatto_${project.artifactId}` (e.g. `ppossatto_order-service`) |
 | `sonar.coverage.jacoco.xmlReportPaths` | `target/site/jacoco/jacoco.xml`, `target/site/jacoco-it/jacoco.xml` |
 
 One-time setup:
 
-1. In SonarQube Cloud, create one project **per service**, using the key above. A monorepo needs
-   a unique project key per service.
+1. In SonarQube Cloud, select *Analyze new project*, then *Setup a monorepo*, and create one project
+   **per service** with the key above.
 2. Turn off *Automatic Analysis* for those projects: the analysis comes from CI.
 3. Create a token and add it to the GitHub repository as the secret `SONAR_TOKEN`.
 
@@ -618,6 +626,6 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |
 | `Failed to export` in the logs of a service | The endpoint is set but the collector is not running. The service keeps working. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
-| Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `<organization>_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
+| Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `ppossatto_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
 | Sonar fails saying Automatic Analysis is enabled | Turn off Automatic Analysis for that project in SonarQube Cloud. |
 | Tag pushed but no image | The tag must be exactly `<name>/v<version>`, e.g. `order-service/v1.2.0`. |

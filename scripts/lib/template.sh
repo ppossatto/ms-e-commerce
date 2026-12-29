@@ -129,8 +129,10 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/__NAME__/v* ]]; then
             version="${GITHUB_REF_NAME#__NAME__/v}"
             echo "tags=${image}:${version},${image}:latest" >> "$GITHUB_OUTPUT"
+            echo "version=${version}" >> "$GITHUB_OUTPUT"
           else
             echo "tags=${image}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "version=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Log in to GitHub Container Registry
@@ -155,6 +157,7 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
 EOF
   sed -i "s/__NAME__/${name}/g" "$wf"
 }
