@@ -1,10 +1,15 @@
 package com.ppossatto.catalog.adapter.out.persistence;
 
+import static java.util.stream.Collectors.toMap;
+
 import com.ppossatto.catalog.domain.model.BusinessRuleException;
 import com.ppossatto.catalog.domain.model.Stock;
 import com.ppossatto.catalog.domain.model.StockAdjustment;
 import com.ppossatto.catalog.domain.port.out.StockRepository;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -24,6 +29,25 @@ class StockPersistenceAdapter implements StockRepository {
     @Override
     public Optional<Stock> lock(UUID productId) {
         return jpa.lock(productId).map(StockJpaEntity::toDomain);
+    }
+
+    @Override
+    public Map<UUID, Stock> lockForSale(Set<UUID> productIds) {
+        return byProduct(jpa.lockForSale(productIds));
+    }
+
+    @Override
+    public Map<UUID, Stock> lockAll(Set<UUID> productIds) {
+        return byProduct(jpa.lockAll(productIds));
+    }
+
+    @Override
+    public Map<UUID, Stock> findForSale(Set<UUID> productIds) {
+        return byProduct(jpa.findForSale(productIds));
+    }
+
+    private static Map<UUID, Stock> byProduct(List<StockJpaEntity> stocks) {
+        return stocks.stream().collect(toMap(StockJpaEntity::getProductId, StockJpaEntity::toDomain));
     }
 
     @Override

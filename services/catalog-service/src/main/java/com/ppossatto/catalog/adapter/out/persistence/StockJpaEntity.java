@@ -28,6 +28,10 @@ class StockJpaEntity {
         this.onHand = onHand;
     }
 
+    UUID getProductId() {
+        return productId;
+    }
+
     void change(Stock stock) {
         this.onHand = stock.onHand();
         this.reserved = stock.reserved();

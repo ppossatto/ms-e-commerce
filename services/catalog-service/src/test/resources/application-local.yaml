@@ -6,6 +6,9 @@ wiremock:
 
 # Only this profile registers schemas by itself, so events can be tried before they are merged.
 spring:
+  grpc:
+    server:
+      port: 9081 # config/application.yaml changes it for the tests
   kafka:
     properties:
       apicurio.registry.auto-register: true

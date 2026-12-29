@@ -1,5 +1,6 @@
 package com.ppossatto.catalog.config;
 
+import com.ppossatto.grpc.catalog.v1.StockServiceGrpc;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,8 @@ class GrpcAccessRules {
      * Map.of(StockServiceGrpc.getReserveMethod().getFullMethodName(), Set.of("order-service"))
      */
     Map<String, Set<String>> callers() {
-        return Map.of();
+        return Map.of(
+                StockServiceGrpc.getReserveMethod().getFullMethodName(), Set.of("order-service"),
+                StockServiceGrpc.getGetAvailabilityMethod().getFullMethodName(), Set.of("order-service"));
     }
 }

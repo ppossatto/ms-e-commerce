@@ -57,6 +57,9 @@ spring:
       timeout: 500ms
       repositories:
         enabled: false
+  grpc:
+    server:
+      port: 9081
   cache:
     redis:
       enable-statistics: true # hits and misses in Prometheus
@@ -96,6 +99,12 @@ app:
   # Name of the dependency that failed in the 5xx responses. Never in PROD (ADR 0016).
   errors:
     expose-dependency: ${APP_ERRORS_EXPOSE_DEPENDENCY:false}
+  stock:
+    # How long the units of an order wait for its payment. The same as in order-service (ADR 0001).
+    reservation-time: ${STOCK_RESERVATION_TIME:15m}
+    # The job releases what order-service did not cancel, this long after it expired.
+    release-grace: 5m
+    release-interval: 1m
   storage:
     # Where the browser reads the product images: this address + "/" + the key in the database (ADR 0003).
     public-url: ${STORAGE_PUBLIC_URL:http://localhost:9000/catalog}

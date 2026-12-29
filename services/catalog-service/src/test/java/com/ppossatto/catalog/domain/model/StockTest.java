@@ -30,6 +30,16 @@ class StockTest {
     }
 
     @Test
+    void reservesAndReleasesUnits() {
+        Stock reserved = new Stock(10, 2).reserve(8);
+
+        assertThat(reserved).isEqualTo(new Stock(10, 10));
+        assertThat(reserved.available()).isZero();
+        assertThat(reserved.release(8)).isEqualTo(new Stock(10, 2));
+        assertThatThrownBy(() -> reserved.reserve(1)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void doesNotOverflow() {
         assertThatThrownBy(() -> new Stock(Integer.MAX_VALUE, 0).adjust(1)).isInstanceOf(BusinessRuleException.class);
     }
