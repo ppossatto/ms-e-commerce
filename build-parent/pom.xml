@@ -65,6 +65,7 @@
     <sonar.organization>ppossatto</sonar.organization>
     <sonar.projectKey>${sonar.organization}_${project.artifactId}</sonar.projectKey>
     <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <aws-sdk.version>2.61.7</aws-sdk.version>
     <openapi-generator-maven-plugin.version>7.28.0</openapi-generator-maven-plugin.version>
   </properties>
 
@@ -95,6 +96,14 @@
         <groupId>io.apicurio</groupId>
         <artifactId>apicurio-registry-avro-serde-kafka</artifactId>
         <version>${apicurio-registry.version}</version>
+      </dependency>
+      <!-- Client of RustFS (S3 protocol), only for services that store files -->
+      <dependency>
+        <groupId>software.amazon.awssdk</groupId>
+        <artifactId>bom</artifactId>
+        <version>${aws-sdk.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
       <!-- Swagger UI, only for services with a REST contract -->
       <dependency>

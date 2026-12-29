@@ -224,7 +224,7 @@ class AdminProductFlowIT {
         return id.toString();
     }
 
-    /** Returns the key of the image. The upload arrives with #7. */
+    /** Returns the key of the image. Only the row: ProductImageFlowIT uploads real files. */
     private String addImage(String productId, int position) {
         UUID id = UUID.randomUUID();
         String key = "products/" + productId + "/" + id + ".webp";
