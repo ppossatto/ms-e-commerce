@@ -154,6 +154,14 @@ class StoreProductFlowIT {
     }
 
     @Test
+    void theRatingFilterUsesTheValueThatTheCustomerSees() {
+        addRating(create("Shows 4.0", "", home, 100), 99, 25); // 3.96
+        addRating(create("Shows 3.9", "", home, 100), 197, 50); // 3.94
+
+        assertThat(namesOf("?minRating=4")).containsExactly("Shows 4.0");
+    }
+
+    @Test
     void sortsTheProducts() {
         UUID first = create("First", "", home, 2000);
         UUID second = create("Second", "", home, 3000);
