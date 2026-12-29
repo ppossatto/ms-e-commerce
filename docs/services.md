@@ -382,9 +382,25 @@ The token is added to every call. The adapter does nothing for it.
 
 ### Exposing a gRPC API
 
-1. Add `spring-boot-starter-grpc-server` to the `pom.xml` of the service and set `spring.grpc.server.port` (HTTP port + 1000).
-2. List the services that may call each method in `config/GrpcAccessRules.java`. Any other call is rejected.
-3. When the user matters, add a `sub` field to the request. The called service never receives the token of the user.
+`catalog-service` is the example.
+
+1. Write `contracts/proto/ppossatto/<service>/v1/<name>.proto`. Say in it which statuses each method answers.
+2. Add `spring-boot-starter-grpc-server` to the `pom.xml` of the service and set `spring.grpc.server.port` (HTTP port + 1000).
+   Add the port to `EXPOSE` in the `Dockerfile`.
+3. In `src/test/resources`, set the port to `0` in `config/application.yaml` and to the real one in `application-local.yaml`.
+   Otherwise the tests clash with the service running on your machine.
+4. Write the service in `adapter/in/grpc`, as a `@Component` that extends `...ImplBase`.
+5. List the services that may call each method in `config/GrpcAccessRules.java`. Any other call is rejected.
+6. When the user matters, add a `sub` field to the request. The called service never receives the token of the user.
+
+| Error | Status |
+|---|---|
+| The request is wrong: a value is missing, out of range or repeated | `INVALID_ARGUMENT`, thrown by the adapter |
+| `NotFoundException` | `NOT_FOUND` |
+| `ConflictException` | `ABORTED` |
+| `BusinessRuleException` | `FAILED_PRECONDITION` |
+
+An answer that the caller has to handle, such as "not enough stock", is data in the response, not an error.
 
 ## Avro events
 
