@@ -3,7 +3,7 @@ package com.ppossatto.catalog.domain.port.out;
 import com.ppossatto.catalog.domain.model.Page;
 import com.ppossatto.catalog.domain.model.Product;
 import com.ppossatto.catalog.domain.model.ProductDetails;
-import com.ppossatto.catalog.domain.port.in.FindProductsUseCase.ProductSearch;
+import com.ppossatto.catalog.domain.model.ProductSearch;
 import java.util.Optional;
 import java.util.UUID;
 
