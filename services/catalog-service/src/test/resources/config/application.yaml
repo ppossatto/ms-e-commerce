@@ -1,5 +1,8 @@
-# Only for the tests, on top of src/main/resources/application.yaml. The "local" profile puts the real port back.
+# Only for the tests, on top of src/main/resources/application.yaml. The "local" profile puts the real values back.
 spring:
   grpc:
     server:
       port: 0 # any free port: 9081 may be in use by the service running on this machine
+  kafka:
+    listener:
+      auto-startup: false # otherwise every test would read the events of the local Kafka
