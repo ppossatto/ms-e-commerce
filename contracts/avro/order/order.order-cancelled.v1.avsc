@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "OrderCancelled",
+  "namespace": "com.ppossatto.events.order.v1",
+  "doc": "An order was cancelled before it was shipped, paid or not. Message key: orderId.",
+  "fields": [
+    { "name": "eventId", "type": { "type": "string", "logicalType": "uuid" } },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+    { "name": "orderId", "type": { "type": "string", "logicalType": "uuid" } }
+  ]
+}

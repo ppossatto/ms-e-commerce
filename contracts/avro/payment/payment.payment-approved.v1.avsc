@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "PaymentApproved",
+  "namespace": "com.ppossatto.events.payment.v1",
+  "doc": "The payment of an order was charged. Message key: orderId.",
+  "fields": [
+    { "name": "eventId", "type": { "type": "string", "logicalType": "uuid" } },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+    { "name": "orderId", "type": { "type": "string", "logicalType": "uuid" } }
+  ]
+}
