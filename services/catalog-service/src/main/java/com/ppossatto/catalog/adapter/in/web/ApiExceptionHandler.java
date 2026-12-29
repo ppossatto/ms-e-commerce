@@ -1,7 +1,10 @@
 package com.ppossatto.catalog.adapter.in.web;
 
 import com.ppossatto.catalog.adapter.in.error.ErrorReporter;
+import com.ppossatto.catalog.domain.model.BusinessRuleException;
+import com.ppossatto.catalog.domain.model.ConflictException;
 import com.ppossatto.catalog.domain.model.DependencyException;
+import com.ppossatto.catalog.domain.model.NotFoundException;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Builds the error responses (ADR 0016). A 5xx says if the error is internal or of a dependency.
- * Every ProblemDetail carries the traceId, also the ones of the business errors handled in a controller.
+ * The business errors are domain exceptions: 404, 409 and 422. Every ProblemDetail carries the traceId.
  */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler implements ResponseBodyAdvice<Object> {
@@ -48,6 +51,21 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler implements Resp
     @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
     void leaveToSpringSecurity(RuntimeException e) {
         throw e;
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail handleNotFound(NotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(BusinessRuleException.class)
+    ProblemDetail handleBusinessRule(BusinessRuleException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
     @ExceptionHandler({Exception.class, AuthenticationServiceException.class})
