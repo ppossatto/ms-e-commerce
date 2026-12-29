@@ -39,12 +39,20 @@ public class ErrorReporter {
         return failure;
     }
 
-    private void reportDependency(DependencyException failure) {
-        String kind = failure.kind().name().toLowerCase(Locale.ROOT);
+    /** Only the metric and its alert, without a log line. For a failure that does not stop the request. */
+    public void count(DependencyException failure) {
         // No "service" tag: Prometheus adds it to every metric of the service.
-        metrics.counter("dependency.errors", "dependency", failure.dependency(), "kind", kind)
+        metrics.counter("dependency.errors", "dependency", failure.dependency(), "kind", kindOf(failure))
                 .increment();
-        LOG.warn("Dependency error: dependency={} kind={}", failure.dependency(), kind, failure);
+    }
+
+    private void reportDependency(DependencyException failure) {
+        count(failure);
+        LOG.warn("Dependency error: dependency={} kind={}", failure.dependency(), kindOf(failure), failure);
+    }
+
+    private static String kindOf(DependencyException failure) {
+        return failure.kind().name().toLowerCase(Locale.ROOT);
     }
 
     private static Optional<DependencyException> findDependency(Throwable error) {
