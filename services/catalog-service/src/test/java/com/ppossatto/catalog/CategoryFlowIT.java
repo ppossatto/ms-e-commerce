@@ -66,9 +66,7 @@ class CategoryFlowIT {
                 builder -> builder.addFilters(springSecurityFilterChain).build());
         given(jwtDecoder.decode("admin")).willReturn(token("admin"));
         given(jwtDecoder.decode("customer")).willReturn(token("customer"));
-        db.sql("DELETE FROM product").update();
-        db.sql("DELETE FROM category WHERE parent_id IS NOT NULL").update();
-        db.sql("DELETE FROM category").update();
+        db.sql("TRUNCATE category CASCADE").update(); // also the products, with their stock and images
         caches.getCache("categories").clear();
     }
 
