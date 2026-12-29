@@ -417,6 +417,15 @@ The rules are in [ADR 0013](adr/0013-schema-registry-and-avro.md). To add or cha
 3. Build the service. `mvn generate-sources` creates the classes in `target/generated-sources/avro`.
    Use them only in `adapter/in/messaging` and `adapter/out/messaging`.
 
+**To consume an event,** write a `@KafkaListener` in `adapter/in/messaging`, with its topic in `app.kafka.topics`.
+It only calls a use case: `config/KafkaErrorConfig.java` handles the errors. `catalog-service` is the example.
+
+- Throw nothing for an event that has no effect, for example a repeated one.
+- A dependency is down: the event is tried again until it works.
+- Any other error: three tries, and then `<topic>.dlt`, with an alert in ntfy. The message there has the same content, and
+  its headers say what failed. After fixing the cause, send it to its topic again.
+- The tests do not start the listeners. One that needs them sets `spring.kafka.listener.auto-startup=true`.
+
 In a pull request, the `contracts-avro` workflow rejects incompatible schemas. In the `local`
 profile a service registers its schemas by itself. In any other environment they must be
 registered first, with the same script.

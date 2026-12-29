@@ -37,6 +37,7 @@ Alerts, in `infra/observability/grafana/provisioning/alerting/rules.yaml`:
 | Service down | it does not answer Prometheus | 1 min |
 | HTTP 5xx | more than 5% of the requests of a service | 5 min |
 | Dependency errors ([0016](0016-error-origin.md)) | more than 5 of the same dependency in 5 minutes, per service | 1 min |
+| Dead letters ([0008](0008-order-saga-and-outbox.md)) | any event sent to a dead letter topic in the last 10 minutes, per service | at once |
 | CPU, machine or container | more than 80% | 5 min |
 | Memory, machine or container | more than 85% | 5 min |
 | Disk, machine | more than 85% used | 10 min |

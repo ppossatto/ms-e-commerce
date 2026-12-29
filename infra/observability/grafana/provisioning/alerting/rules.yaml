@@ -92,6 +92,33 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [5] }
 
+      # An event could not be handled and went to a dead letter topic (ADR 0008).
+      - uid: dead-letters
+        title: DeadLetters
+        condition: B
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: '{{ $labels.service }}: {{ printf "%.0f" $values.A.Value }} events went to a dead letter topic'
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: |-
+                sum by (service) (increase(kafka_dead_letters_total[10m]))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
       # CPU used by the whole machine.
       - uid: vm-cpu
         title: MachineCpuHigh
