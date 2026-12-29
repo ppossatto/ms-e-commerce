@@ -60,7 +60,7 @@ template_tree() {
 # write_workflow <repo-root> <service-name>
 # (Re)writes .github/workflows/<name>.yml. Overwrites the file if it exists.
 #   pull request / push to main : build + tests + SonarQube Cloud analysis
-#   tag <name>/v<semver>        : the same + image ghcr.io/<owner>/<name>:<semver> and :latest
+#   tag <name>/v<semver>        : build + tests + image ghcr.io/<owner>/<name>:<semver> and :latest
 #   manual run                  : the same + image ghcr.io/<owner>/<name>:sha-<short-sha>
 write_workflow() {
   local root="$1" name="$2"
@@ -109,14 +109,15 @@ jobs:
           restore-keys: ${{ runner.os }}-sonar
 
       # Sonar runs in the same Maven call, reusing the build and the JaCoCo reports.
-      # Skipped when SONAR_TOKEN is not available (e.g. pull requests from forks).
+      # Skipped when SONAR_TOKEN is not available (e.g. pull requests from forks), and on a release tag:
+      # main already analyzed that commit, and Sonar would take the tag for a new branch without a gate.
       - name: Build, test and analyze
         working-directory: services/__NAME__
         run: |
-          if [ -n "$SONAR_TOKEN" ]; then
+          if [ -n "$SONAR_TOKEN" ] && [[ "$GITHUB_REF" != refs/tags/* ]]; then
             mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
           else
-            echo "SONAR_TOKEN not set: skipping SonarQube Cloud analysis."
+            echo "Release tag, or SONAR_TOKEN not set: skipping SonarQube Cloud analysis."
             mvn -B verify
           fi
 

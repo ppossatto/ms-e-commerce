@@ -50,7 +50,7 @@ public record Category(
                 .replaceAll("\\p{M}", "") // the accents, now apart from their letters
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-|-$", "");
+                .replaceAll("(^-)|(-$)", "");
         if (slug.isEmpty()) {
             throw new BusinessRuleException("No slug can be made from this name. Send one.");
         }
