@@ -40,6 +40,14 @@ class StockTest {
     }
 
     @Test
+    void sellsReservedUnitsAndTakesThemBack() {
+        Stock sold = new Stock(10, 3).sell(2);
+
+        assertThat(sold).isEqualTo(new Stock(8, 1));
+        assertThat(sold.restock(2)).isEqualTo(new Stock(10, 1));
+    }
+
+    @Test
     void doesNotOverflow() {
         assertThatThrownBy(() -> new Stock(Integer.MAX_VALUE, 0).adjust(1)).isInstanceOf(BusinessRuleException.class);
     }

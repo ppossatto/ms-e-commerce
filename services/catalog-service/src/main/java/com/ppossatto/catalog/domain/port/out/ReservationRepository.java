@@ -10,6 +10,9 @@ public interface ReservationRepository {
 
     Optional<Reservation> find(UUID orderId);
 
+    /** The same as find. Nobody else can change it until the transaction ends. */
+    Optional<Reservation> lock(UUID orderId);
+
     /** Throws ConflictException when another request added the reservation of this order at the same moment. */
     void add(Reservation reservation);
 

@@ -26,5 +26,5 @@ Orders must not sell units that do not exist, and the store shows availability n
 - One service fewer to run. Stock can be extracted later behind the same gRPC contract.
 - Placing an order needs `catalog-service` to be up.
 - Every change locks the rows of the stock first, always ordered by product (`SELECT ... ORDER BY product_id FOR UPDATE`), so two orders cannot reserve the last unit. With optimistic locking, two orders of the same product would clash and one would fail even with enough units.
-- Consumers must be idempotent.
+- An event can be repeated, and the topics have no order between them. The status of the reservation decides, so there is no table of handled events (ADR 0008).
 - Diagram: [catalog-flow-stock](../diagrams/catalog-flow-stock.drawio.svg).

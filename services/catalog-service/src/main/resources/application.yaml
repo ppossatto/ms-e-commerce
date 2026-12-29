@@ -115,9 +115,10 @@ app:
     s3:
       endpoint: ${RUSTFS_S3_URL:http://localhost:9000}
   kafka:
-    # One entry per topic the service produces or consumes, e.g.:
-    #   item-created: catalog.item-created.v1
-    topics: {}
+    # The topics that the service consumes
+    topics:
+      payment-approved: payment.payment-approved.v1
+      order-cancelled: order.order-cancelled.v1
 
 # Swagger UI and API docs are off by default (production); enabled only in the "local" profile.
 springdoc:
