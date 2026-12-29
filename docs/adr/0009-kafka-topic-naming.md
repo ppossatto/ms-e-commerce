@@ -11,6 +11,7 @@ Topics are shared by all services and by ClickHouse, so names must be predictabl
 ## Decision
 
 - Format: `<service>.<entity>-<event>.v<major>`, for example `order.order-created.v1`.
+- A dead letter topic is `<topic>.dlt` (ADR 0008). It is read by people, not by services.
 - The event is in the past tense, in lowercase with hyphens.
 - Compatible schema changes keep the topic (rule `BACKWARD_TRANSITIVE` in Apicurio, see [0013](0013-schema-registry-and-avro.md)). A breaking change creates `v2`.
 - The message key is the id of the aggregate, for example the order id.

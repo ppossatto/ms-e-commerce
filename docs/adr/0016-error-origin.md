@@ -35,8 +35,10 @@ How each error is translated:
 | Postgres: no connection, no resources, server stopping             | not available, `database`                          |
 | Postgres: wrong SQL, broken constraint                             | internal                                           |
 | Keycloak: no keys to check a token                                 | not available, `keycloak`                          |
+| Schema registry: no connection to read the schema of an event      | not available, `schema-registry`                   |
 
-- **Postgres and Keycloak are recognized in one place,** `ErrorReporter`. Their errors appear outside the adapters: when a transaction starts, or in a security filter.
+- **Postgres, Keycloak and the schema registry are recognized in one place,** `ErrorReporter`. Their errors appear outside the adapters: when a transaction starts, in a security filter, or while an event is read.
+- **An event has no response.** Its consumer uses the same rule to decide if it waits for the dependency ([0008](0008-order-saga-and-outbox.md)).
 - **A filter covers the errors of the other filters.** An exception handler only sees the errors of the controllers.
 - **A request waits at most 5 seconds for a database connection.** The default is 30.
 - **The errors of the business** are `NotFoundException`, `ConflictException` and `BusinessRuleException`: 404, 409 and 422 in REST, and `NOT_FOUND`, `ABORTED` and `FAILED_PRECONDITION` in gRPC.
