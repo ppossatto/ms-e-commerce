@@ -57,7 +57,7 @@ public class AddressService
             if (current.version() != command.version()) {
                 throw new ConflictException("The address was changed in another place. Read it again.");
             }
-            repository.update(command.id(), command.address());
+            repository.update(customerId, command.id(), command.address());
             if (command.makeDefault()) {
                 repository.setDefault(customerId, command.id());
             }
@@ -72,7 +72,7 @@ public class AddressService
             if (book.get(addressId).isDefault()) {
                 repository.setDefault(customerId, book.defaultWithout(addressId));
             }
-            repository.delete(addressId);
+            repository.delete(customerId, addressId);
             return null;
         });
     }

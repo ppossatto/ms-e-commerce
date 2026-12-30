@@ -14,10 +14,10 @@ public interface AddressRepository {
     void add(UUID customerId, UUID id, Address address);
 
     /** Increases the version. */
-    void update(UUID id, Address address);
+    void update(UUID customerId, UUID id, Address address);
 
     /** The default address cannot be deleted: change it first. */
-    void delete(UUID id);
+    void delete(UUID customerId, UUID id);
 
     /** @param addressId null when the customer has no addresses */
     void setDefault(UUID customerId, UUID addressId);
