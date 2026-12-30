@@ -105,5 +105,6 @@ Next: replace the Item/Catalog example with the real domain (paths under service
      $TEST_DIR/fake/FakeCatalogServer.java      -> one in-memory server per service called.
      $TEST_DIR/ArchitectureTest.java            -> keep as is: it enforces the hexagonal rules.
 
-Then run: (cd services/$NAME && mvn spotless:apply verify)
+Then run: ./scripts/infra.sh start   (adds the password, the role and the schema)
+          (cd services/$NAME && mvn spotless:apply verify)
 EOF

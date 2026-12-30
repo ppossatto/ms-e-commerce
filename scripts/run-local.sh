@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$ROOT/scripts/lib/template.sh"
 
 [ -f "$ROOT/services/$NAME/pom.xml" ] || { echo "Unknown service: $NAME" >&2; exit 1; }
-[ -f "$ROOT/infra/.env" ] || { echo "infra/.env does not exist. Run ./scripts/create-env.sh" >&2; exit 1; }
+[ -f "$ROOT/infra/.env" ] || { echo "infra/.env does not exist. Run ./scripts/infra.sh start" >&2; exit 1; }
 
 # shellcheck source=/dev/null
 source "$ROOT/infra/.env"

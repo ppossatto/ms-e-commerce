@@ -17,8 +17,7 @@ also works without it.
 From the root of the repository:
 
 ```bash
-./scripts/create-env.sh                      # first time only
-(cd infra && docker compose up -d)
+./scripts/infra.sh start
 ./scripts/run-local.sh catalog-service
 ```
 

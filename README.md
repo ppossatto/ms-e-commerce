@@ -25,8 +25,7 @@ You need JDK 25, Maven 3.9 or later, and Docker.
 ```bash
 git clone https://github.com/ppossatto/ms-e-commerce.git
 cd ms-e-commerce
-./scripts/create-env.sh                      # random passwords in infra/.env
-(cd infra && docker compose up -d)           # Postgres, Kafka, Keycloak, Valkey, RustFS...
+./scripts/infra.sh start                     # Postgres, Kafka, Keycloak, Valkey, RustFS...
 ./scripts/run-local.sh catalog-service
 ```
 
