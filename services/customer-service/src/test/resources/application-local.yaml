@@ -1,0 +1,22 @@
+# "local" profile: nothing outside the service is called.
+#   third-party HTTP APIs : embedded WireMock, mappings in src/test/resources/wiremock/
+#   other services (gRPC) : in-memory servers, classes in the "fake" test package
+wiremock:
+  port: 8089
+
+# Only this profile registers schemas by itself, so events can be tried before they are merged.
+spring:
+  kafka:
+    listener:
+      auto-startup: true # config/application.yaml turns it off for the tests
+    properties:
+      apicurio.registry.auto-register: true
+      # One self-contained schema per event, as in contracts/avro (no separate nested types).
+      apicurio.registry.dereference-schema: true
+
+app.errors.expose-dependency: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0

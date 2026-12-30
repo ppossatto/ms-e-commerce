@@ -232,8 +232,9 @@ All of this lives in `src/test`, so WireMock never ends up in the production jar
 | `order-service` | 8082 | 9082 |
 | `payment-service` | 8083 | 9083 |
 | `notifications-service` | 8084 | 9084 |
+| `customer-service` | 8086 | 9086 |
 
-`8085`, `8087`, `8089` and `8090` are used by the local tools. `8086` is reserved for customer-service.
+`8085`, `8087`, `8089` and `8090` are used by the local tools.
 Another port for a single run: `SERVER_PORT=9999`.
 
 ### Configuration through environment variables

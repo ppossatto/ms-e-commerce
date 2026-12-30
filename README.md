@@ -13,7 +13,7 @@ The others are in development.
 | order-service | Cart and orders | in development | [![Quality gate][order-gate]][order-sonar] | [![Coverage][order-coverage]][order-sonar] |
 | payment-service | Payments with Stripe | in development | [![Quality gate][payment-gate]][payment-sonar] | [![Coverage][payment-coverage]][payment-sonar] |
 | notifications-service | Emails and notifications | in development | [![Quality gate][notifications-gate]][notifications-sonar] | [![Coverage][notifications-coverage]][notifications-sonar] |
-| customer-service | Profiles, addresses and sellers | not started | – | – |
+| customer-service | Addresses and sellers | in development | [![Quality gate][customer-gate]][customer-sonar] | [![Coverage][customer-coverage]][customer-sonar] |
 
 Each service has its own version. The images are in the GitHub Container Registry, for example
 `ghcr.io/ppossatto/catalog-service:0.1.0`.
@@ -85,6 +85,9 @@ The diagram shows the complete system, with the parts that do not exist yet.
 [payment-sonar]: https://sonarcloud.io/project/overview?id=ppossatto_payment-service
 [payment-gate]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_payment-service&metric=alert_status
 [payment-coverage]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_payment-service&metric=coverage
+[customer-sonar]: https://sonarcloud.io/project/overview?id=ppossatto_customer-service
+[customer-gate]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_customer-service&metric=alert_status
+[customer-coverage]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_customer-service&metric=coverage
 [notifications-sonar]: https://sonarcloud.io/project/overview?id=ppossatto_notifications-service
 [notifications-gate]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_notifications-service&metric=alert_status
 [notifications-coverage]: https://sonarcloud.io/api/project_badges/measure?project=ppossatto_notifications-service&metric=coverage
