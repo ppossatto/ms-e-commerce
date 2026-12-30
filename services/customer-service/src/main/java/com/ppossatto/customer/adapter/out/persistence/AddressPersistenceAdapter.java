@@ -10,7 +10,10 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Plain SQL: the lock of the customer already does what JPA would add. */
+/**
+ * Plain SQL: the lock of the customer already does what JPA would add.
+ * Every statement filters by the customer, also when the use case has already checked the owner.
+ */
 @Component
 class AddressPersistenceAdapter implements AddressRepository {
 
@@ -70,12 +73,12 @@ class AddressPersistenceAdapter implements AddressRepository {
     }
 
     @Override
-    public void update(UUID id, Address address) {
+    public void update(UUID customerId, UUID id, Address address) {
         db.sql("""
                         UPDATE address
                         SET name = ?, full_name = ?, phone = ?, street = ?, floor_door = ?, postal_code = ?,
                             city = ?, province = ?, country = ?, version = version + 1
-                        WHERE id = ?
+                        WHERE id = ? AND customer_id = ?
                         """)
                 .params(
                         address.name(),
@@ -87,13 +90,16 @@ class AddressPersistenceAdapter implements AddressRepository {
                         address.city(),
                         address.province(),
                         address.country(),
-                        id)
+                        id,
+                        customerId)
                 .update();
     }
 
     @Override
-    public void delete(UUID id) {
-        db.sql("DELETE FROM address WHERE id = ?").param(id).update();
+    public void delete(UUID customerId, UUID id) {
+        db.sql("DELETE FROM address WHERE id = ? AND customer_id = ?")
+                .params(id, customerId)
+                .update();
     }
 
     @Override

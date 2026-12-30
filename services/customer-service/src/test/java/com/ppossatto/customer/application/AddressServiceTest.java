@@ -2,7 +2,6 @@ package com.ppossatto.customer.application;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
@@ -71,7 +70,7 @@ class AddressServiceTest {
         service.delete(CARLA, home.id());
 
         then(repository).should().setDefault(CARLA, newest.id());
-        then(repository).should().delete(home.id());
+        then(repository).should().delete(CARLA, home.id());
     }
 
     @Test
@@ -91,7 +90,7 @@ class AddressServiceTest {
         UpdateAddressCommand old = new UpdateAddressCommand(home.id(), ADDRESS, home.version() - 1, false);
 
         assertThatExceptionOfType(ConflictException.class).isThrownBy(() -> service.update(CARLA, old));
-        then(repository).should(never()).update(eq(home.id()), any());
+        then(repository).should(never()).update(any(), any(), any());
     }
 
     @Test
@@ -101,7 +100,7 @@ class AddressServiceTest {
 
         assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.setDefault(CARLA, other));
         assertThatExceptionOfType(NotFoundException.class).isThrownBy(() -> service.delete(CARLA, other));
-        then(repository).should(never()).delete(any());
+        then(repository).should(never()).delete(any(), any());
         then(repository).should(never()).setDefault(any(), any());
     }
 
