@@ -29,8 +29,14 @@ public class StorageTestcontainersConfiguration {
 
     @Bean
     DynamicPropertyRegistrar rustFsUrl(GenericContainer<?> rustFs) {
-        return registry -> registry.add(
-                "RUSTFS_S3_URL", () -> "http://%s:%d".formatted(rustFs.getHost(), rustFs.getMappedPort(PORT)));
+        return registry -> {
+            registry.add("RUSTFS_S3_URL", () -> urlOf(rustFs));
+            registry.add("RUSTFS_PUBLIC_URL", () -> urlOf(rustFs));
+        };
+    }
+
+    private static String urlOf(GenericContainer<?> rustFs) {
+        return "http://%s:%d".formatted(rustFs.getHost(), rustFs.getMappedPort(PORT));
     }
 
     /** What infra/data/rustfs/init/buckets.sh does. */

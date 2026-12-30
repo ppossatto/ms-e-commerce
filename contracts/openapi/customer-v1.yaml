@@ -5,7 +5,7 @@ info:
   description: |
     Data of the customers.
 
-    - The customer is always the user of the token. No operation accepts the id of a customer.
+    - The customer is always the user of the token. Only the operations of the admin accept the id of a customer.
     - The name, the email and the password are in Keycloak (ADR 0006).
     - Errors are `application/problem+json`. Every one carries a `traceId`.
     - `401` and `403` have no body.
@@ -16,6 +16,8 @@ tags:
   description: Saved addresses of the customer. Needs the `customer` role.
 - name: Seller application
   description: The application of the customer to become a seller. Needs the `customer` role.
+- name: Admin seller applications
+  description: Review of the applications. Needs the `admin` role. Nobody sees a draft except its customer.
 
 paths:
   /api/v1/customers/me/addresses:
@@ -291,11 +293,7 @@ paths:
 
   /api/v1/sellers/me/application/documents/{type}:
     parameters:
-    - name: type
-      in: path
-      required: true
-      schema: { $ref: "#/components/schemas/SellerDocumentType" }
-      example: NIF_CERTIFICATE
+    - $ref: "#/components/parameters/DocumentType"
     put:
       tags: [Seller application]
       operationId: uploadSellerDocument
@@ -349,6 +347,122 @@ paths:
                 traceId: 4bf92f3577b34da6a3ce929d0e0e4736
         "5XX": { $ref: "#/components/responses/ServerError" }
 
+  /api/v1/admin/seller-applications:
+    get:
+      tags: [Admin seller applications]
+      operationId: listAdminSellerApplications
+      summary: Search and list the applications
+      description: The last ones sent are first. A draft is never here.
+      x-stability-level: draft
+      parameters:
+      - name: q
+        in: query
+        description: Text to find in the store name or the NIF
+        schema: { type: string, maxLength: 100 }
+        example: Acme
+      - name: status
+        in: query
+        schema: { $ref: "#/components/schemas/SentSellerApplicationStatus" }
+        example: SUBMITTED
+      - $ref: "#/components/parameters/Page"
+      - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: A page of applications. Empty when nothing matches.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSellerApplicationPage" }
+              example:
+                items:
+                - id: 00000000-0000-4000-8000-000000000002
+                  storeName: Acme Electronics
+                  legalName: Acme Electronics S.L.
+                  nif: B12345674
+                  status: SUBMITTED
+                  submittedAt: "2026-12-21T09:30:00Z"
+                page: 0
+                size: 20
+                totalItems: 1
+                totalPages: 1
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/seller-applications/{applicationId}:
+    parameters:
+    - $ref: "#/components/parameters/ApplicationId"
+    get:
+      tags: [Admin seller applications]
+      operationId: getAdminSellerApplication
+      summary: Read an application to review it
+      x-stability-level: draft
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSellerApplication" }
+              example:
+                id: 00000000-0000-4000-8000-000000000002
+                status: SUBMITTED
+                applicant: { name: Carla Customer, email: customer@example.com }
+                company:
+                  legalName: Acme Electronics S.L.
+                  storeName: Acme Electronics
+                  nif: B12345674
+                  representative: Laura Martín
+                  address:
+                    street: Calle de Alcalá 100
+                    postalCode: "28009"
+                    city: Madrid
+                    province: Madrid
+                    country: ES
+                  email: sales@acme.example
+                  phone: "+34600000000"
+                submittedAt: "2026-12-21T09:30:00Z"
+                documents:
+                - type: NIF_CERTIFICATE
+                  fileName: nif-certificate.pdf
+                  sizeBytes: 1258291
+                  uploadedAt: "2026-12-21T09:25:00Z"
+                history:
+                - status: SUBMITTED
+                  changedBy: APPLICANT
+                  changedAt: "2026-12-21T09:30:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/ApplicationNotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/admin/seller-applications/{applicationId}/documents/{type}:
+    parameters:
+    - $ref: "#/components/parameters/ApplicationId"
+    - $ref: "#/components/parameters/DocumentType"
+    get:
+      tags: [Admin seller applications]
+      operationId: getSellerDocumentLink
+      summary: Get a link to download a document
+      description: |
+        The link needs no token, so do not store it or send it to anyone. It expires in 5 minutes. The browser
+        downloads the file and never shows it in the page.
+      x-stability-level: draft
+      responses:
+        "200":
+          description: The link
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SellerDocumentLink" }
+              example:
+                url: https://files.example.com/seller-documents/0b8e7c1e.pdf?X-Amz-Expires=300&X-Amz-Signature=4bf92f35
+                expiresAt: "2026-12-21T09:35:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/ApplicationNotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
 security:
 - keycloak: []
 
@@ -370,6 +484,29 @@ components:
       required: true
       schema: { type: string, format: uuid }
       example: 7e6c1f0a-52c4-4a55-9a3e-0d8b7c1e2f01
+    ApplicationId:
+      name: applicationId
+      in: path
+      description: The `id` of the list. It is the one of the customer, who has only one application.
+      required: true
+      schema: { type: string, format: uuid }
+      example: 00000000-0000-4000-8000-000000000002
+    DocumentType:
+      name: type
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/SellerDocumentType" }
+      example: NIF_CERTIFICATE
+    Page:
+      name: page
+      in: query
+      description: Page number, from 0
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      description: Items per page
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
 
   responses:
     BadRequest:
@@ -385,7 +522,7 @@ components:
     Unauthorized:
       description: No token, or it is not valid. No body.
     Forbidden:
-      description: The user does not have the `customer` role. No body.
+      description: The user does not have the role of the operation. No body.
     NotFound:
       description: It does not exist, or it belongs to someone else
       content:
@@ -395,6 +532,16 @@ components:
             status: 404
             title: Not Found
             detail: Address not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ApplicationNotFound:
+      description: It does not exist, or the customer has not sent it yet
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 404
+            title: Not Found
+            detail: Application not found
             traceId: 4bf92f3577b34da6a3ce929d0e0e4736
     ApplicationNotEditable:
       description: The application is in review or already approved
@@ -576,6 +723,80 @@ components:
         fileName: { type: string }
         sizeBytes: { type: integer, format: int64 }
         uploadedAt: { type: string, format: date-time }
+
+    AdminSellerApplicationPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminSellerApplicationSummary" }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    AdminSellerApplicationSummary:
+      type: object
+      required: [id, storeName, legalName, nif, status, submittedAt]
+      properties:
+        id: { type: string, format: uuid }
+        storeName: { type: string }
+        legalName: { type: string }
+        nif: { type: string }
+        status: { $ref: "#/components/schemas/SentSellerApplicationStatus" }
+        submittedAt: { type: string, format: date-time, description: The last time that it was sent }
+
+    AdminSellerApplication:
+      type: object
+      required: [id, status, applicant, company, submittedAt, documents, history]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/SentSellerApplicationStatus" }
+        applicant: { $ref: "#/components/schemas/SellerApplicant" }
+        company: { $ref: "#/components/schemas/SellerCompany" }
+        submittedAt: { type: string, format: date-time, description: The last time that it was sent }
+        rejectionReason: { type: string, description: Only when it is `REJECTED` }
+        documents:
+          type: array
+          description: Empty when they were deleted, some time after a rejection
+          items: { $ref: "#/components/schemas/SellerDocument" }
+        history:
+          type: array
+          description: The oldest change first
+          items: { $ref: "#/components/schemas/SellerApplicationChange" }
+
+    SentSellerApplicationStatus:
+      type: string
+      enum: [SUBMITTED, APPROVED, REJECTED]
+
+    SellerApplicant:
+      type: object
+      description: The user that sent the application, not the contact of the company
+      required: [email]
+      properties:
+        name: { type: string }
+        email: { type: string }
+
+    SellerApplicationChange:
+      type: object
+      required: [status, changedBy, changedAt]
+      properties:
+        status: { $ref: "#/components/schemas/SentSellerApplicationStatus" }
+        changedBy: { $ref: "#/components/schemas/SellerApplicationActor" }
+        changedAt: { type: string, format: date-time }
+        reason: { type: string, description: Only of a rejection }
+
+    SellerApplicationActor:
+      type: string
+      enum: [APPLICANT, ADMIN]
+
+    SellerDocumentLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
 
     Text200:
       type: string

@@ -1,5 +1,7 @@
 package com.ppossatto.customer.domain.port.out;
 
+import com.ppossatto.customer.domain.model.ApplicationDocument;
+import com.ppossatto.customer.domain.model.DocumentLink;
 import com.ppossatto.customer.domain.model.FileType;
 import com.ppossatto.customer.domain.model.UploadedFile;
 
@@ -11,4 +13,7 @@ public interface DocumentStorage {
 
     /** It never fails: a file that could not be deleted is reported and left there. */
     void delete(String key);
+
+    /** A link to download the document with its original name. It expires soon. */
+    DocumentLink link(ApplicationDocument document);
 }

@@ -87,7 +87,7 @@ class SellerApplicationController implements SellerApplicationApi {
                         .toList());
     }
 
-    private static SellerCompany toResponse(Company company) {
+    static SellerCompany toResponse(Company company) {
         CompanyAddress address = company.address();
         return new SellerCompany(
                 company.legalName(),
@@ -100,7 +100,7 @@ class SellerApplicationController implements SellerApplicationApi {
                 company.phone());
     }
 
-    private static SellerDocument toResponse(ApplicationDocument document) {
+    static SellerDocument toResponse(ApplicationDocument document) {
         return new SellerDocument(
                 SellerDocumentType.valueOf(document.type().name()),
                 document.fileName(),
@@ -108,7 +108,7 @@ class SellerApplicationController implements SellerApplicationApi {
                 toResponse(document.uploadedAt()));
     }
 
-    private static OffsetDateTime toResponse(Instant instant) {
+    static OffsetDateTime toResponse(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }
 }
