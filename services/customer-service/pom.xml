@@ -51,6 +51,26 @@
       <scope>runtime</scope>
     </dependency>
 
+    <!-- adapter/out/storage (ADR 0020). One HTTP client is enough, the one of the JDK. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <exclusions>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>apache5-client</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>software.amazon.awssdk</groupId>
+          <artifactId>netty-nio-client</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>url-connection-client</artifactId>
+    </dependency>
+
     <!-- Keycloak: JWT validation (see config/SecurityConfig.java) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

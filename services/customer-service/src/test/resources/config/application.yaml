@@ -3,3 +3,9 @@ spring:
   kafka:
     listener:
       auto-startup: false # otherwise every test would read the events of the local Kafka
+
+app:
+  storage:
+    s3: # also the ones of the RustFS of the tests
+      access-key: test-access-key
+      secret-key: test-secret-key

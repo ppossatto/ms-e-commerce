@@ -184,7 +184,7 @@ git add -A && git commit -m "Add order-service"
 | Valkey | `localhost:6379` | – |
 | Kafka | `localhost:9092` (containers: `kafka:29092`) | Kafka UI: http://localhost:8085 |
 | Apicurio (schema registry) | `localhost:8087` (containers: `apicurio:8080`) | schemas in Kafka UI |
-| RustFS (S3) | `localhost:9000`, bucket `catalog` (created by `rustfs-init`) | http://localhost:9001 |
+| RustFS (S3) | `localhost:9000`, buckets `catalog` and `seller-documents` (created by `rustfs-init`) | http://localhost:9001 |
 | Mailpit (SMTP) | `localhost:1025` | http://localhost:8025 |
 | Keycloak | `localhost:8180` | http://localhost:8180 |
 
@@ -254,7 +254,7 @@ Every connection setting has a local default and can be overridden:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8087/apis/registry/v3` |
 | `CATALOG_GRPC_TARGET` | `static://localhost:9081` (gRPC port = HTTP port + 1000) |
 | `RUSTFS_S3_URL` | `http://localhost:9000` |
-| `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | none: catalog-service does not start without them. The ones of `infra/.env` |
+| `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | none: catalog-service and customer-service do not start without them. The ones of `infra/.env` |
 | `STOCK_RESERVATION_TIME` | `15m`. How long the units of an order wait for its payment (catalog-service) |
 | `STORAGE_PUBLIC_URL` | `http://localhost:9000/catalog`. Where the browser reads the product images (catalog-service) |
 | `APP_ERRORS_EXPOSE_DEPENDENCY` | `false`. `true` in the `local` profile and in DEV, never in PROD |

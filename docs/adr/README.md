@@ -21,3 +21,4 @@
 | [0017](0017-rest-api-conventions.md) | REST API conventions | Accepted |
 | [0018](0018-grpc-authentication.md) | Authentication of the gRPC calls between services | Accepted |
 | [0019](0019-cache-in-valkey.md) | Cache in Valkey | Accepted |
+| [0020](0020-seller-applications.md) | Applications to become a seller | Accepted |

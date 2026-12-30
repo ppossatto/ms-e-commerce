@@ -10,4 +10,7 @@ s3() {
 # Product images: anyone can read one, nobody can list them (ADR 0003)
 s3 -X PUT "$RUSTFS_S3_URL/catalog"
 s3 -X PUT "$RUSTFS_S3_URL/catalog?policy" --data-binary @/init/catalog-policy.json
+
+# Documents of the sellers: without a policy, only who has the credentials can read them (ADR 0020)
+s3 -X PUT "$RUSTFS_S3_URL/seller-documents"
 echo "Buckets ready"

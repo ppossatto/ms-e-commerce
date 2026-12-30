@@ -319,7 +319,7 @@ Storefront (customer role): `seller-apply`, `seller-apply-submitted`, `seller-ap
 | Action | Triggers |
 |---|---|
 | Submit / resubmit application | customer-service `POST /api/v1/sellers/me/application` (#20) |
-| Upload document | customer-service `POST /api/v1/sellers/me/application/documents` → private RustFS bucket (#20) |
+| Upload document | customer-service `PUT /api/v1/sellers/me/application/documents/{type}`, before the submit → private RustFS bucket (#20) |
 | Create / edit own product, images, stock | catalog-service `/api/v1/seller/products/**` (#21); owner taken from the JWT |
 
 ## Changes compared to the issue

@@ -21,7 +21,13 @@ class SwaggerUiIT {
 
     @Nested
     @ActiveProfiles("local")
-    @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+    @SpringBootTest(
+            webEnvironment = WebEnvironment.RANDOM_PORT,
+            properties = {
+                // The profile is for a service that runs with the local environment. The test has none.
+                "app.storage.s3.access-key=test-access-key",
+                "app.storage.s3.secret-key=test-secret-key"
+            })
     @Import(TestcontainersConfiguration.class)
     class InTheLocalProfile {
 

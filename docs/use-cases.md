@@ -25,7 +25,7 @@ Every user action from the [wireframes](wireframes/README.md#user-actions-input-
 | 19 | Admin | List and filter orders, view detail | `ListOrdersForAdmin`, `GetOrderForAdmin` | order | #19 | – |
 | 20 | Admin | Mark an order as shipped or delivered | `ShipOrder`, `DeliverOrder` | order | #19 | – |
 | 21 | Admin | Cancel an order until it ships | Same as 10 | order, catalog, payment | #19, #18 | [catalog-flow-stock](diagrams/catalog-flow-stock.drawio.svg) |
-| 22 | Customer | Apply to become a seller, resubmit | `SubmitSellerApplication`, `UploadSellerDocument` | customer | #20 | – |
+| 22 | Customer | Apply to become a seller, resubmit | `GetSellerApplication`, `UploadSellerDocument`, `SubmitSellerApplication` | customer | #20 | – |
 | 23 | Admin | Review seller applications | `ApproveSeller`, `RejectSeller` | customer | #20 | – |
 | 24 | Seller | Create and edit own products, images, stock | Same as 17, limited to own products; `ListMyProducts` | catalog | #21, #7 | [catalog-flow-product](diagrams/catalog-flow-product.drawio.svg) |
 | 25 | Seller | View orders with own products | `ListSellerOrders`, `GetSellerOrder` | order | #22 | – |

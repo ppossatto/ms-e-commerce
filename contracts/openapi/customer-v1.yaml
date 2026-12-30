@@ -14,6 +14,8 @@ servers:
 tags:
 - name: Addresses
   description: Saved addresses of the customer. Needs the `customer` role.
+- name: Seller application
+  description: The application of the customer to become a seller. Needs the `customer` role.
 
 paths:
   /api/v1/customers/me/addresses:
@@ -201,6 +203,152 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "5XX": { $ref: "#/components/responses/ServerError" }
 
+  /api/v1/sellers/me/application:
+    get:
+      tags: [Seller application]
+      operationId: getSellerApplication
+      summary: Read the application
+      description: A customer that never started one has an empty `DRAFT`.
+      x-stability-level: draft
+      responses:
+        "200":
+          description: The application
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SellerApplication" }
+              example:
+                status: REJECTED
+                company:
+                  legalName: Acme Electronics S.L.
+                  storeName: Acme Electronics
+                  nif: B12345674
+                  representative: Laura Martín
+                  address:
+                    street: Calle de Alcalá 100
+                    postalCode: "28009"
+                    city: Madrid
+                    province: Madrid
+                    country: ES
+                  email: sales@acme.example
+                  phone: "+34600000000"
+                submittedAt: "2026-12-21T09:30:00Z"
+                rejectionReason: The NIF certificate cannot be read.
+                documents:
+                - type: NIF_CERTIFICATE
+                  fileName: nif-certificate.pdf
+                  sizeBytes: 1258291
+                  uploadedAt: "2026-12-21T09:25:00Z"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Seller application]
+      operationId: submitSellerApplication
+      summary: Send the application, or send it again after a rejection
+      description: The three documents have to be uploaded before. While it is in review, nothing can change.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitSellerApplicationRequest" }
+            example:
+              company:
+                legalName: Acme Electronics S.L.
+                storeName: Acme Electronics
+                nif: B12345674
+                representative: Laura Martín
+                address:
+                  street: Calle de Alcalá 100
+                  postalCode: "28009"
+                  city: Madrid
+                  province: Madrid
+                  country: ES
+                email: sales@acme.example
+                phone: "+34 600 000 000"
+              acceptsTerms: true
+      responses:
+        "200":
+          description: Sent. The status is `SUBMITTED`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SellerApplication" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/ApplicationNotEditable" }
+        "422":
+          description: A document is missing, the NIF is not valid, the company is not in Spain, or the terms are not accepted
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: "Missing document: INCORPORATION_DEED"
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/sellers/me/application/documents/{type}:
+    parameters:
+    - name: type
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/SellerDocumentType" }
+      example: NIF_CERTIFICATE
+    put:
+      tags: [Seller application]
+      operationId: uploadSellerDocument
+      summary: Upload a document
+      description: |
+        PDF, JPEG or PNG, up to 10 MB. It replaces the document of the same type. Only an admin can open it.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SellerDocument" }
+              example:
+                type: NIF_CERTIFICATE
+                fileName: nif-certificate.pdf
+                sizeBytes: 1258291
+                uploadedAt: "2026-12-21T09:25:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/ApplicationNotEditable" }
+        "413":
+          description: The file is larger than 10 MB
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 413
+                title: Content Too Large
+                detail: Maximum upload size exceeded
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422":
+          description: The content is not a PDF, JPEG or PNG
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: The file is not a PDF, JPEG or PNG
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
 security:
 - keycloak: []
 
@@ -247,6 +395,16 @@ components:
             status: 404
             title: Not Found
             detail: Address not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ApplicationNotEditable:
+      description: The application is in review or already approved
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 409
+            title: Conflict
+            detail: The application is in review
             traceId: 4bf92f3577b34da6a3ce929d0e0e4736
     ServerError:
       description: "`500` internal, `502`, `503` or `504` when a dependency failed (ADR 0016)"
@@ -353,6 +511,77 @@ components:
       type: string
       description: ISO 3166-1 alpha-2. V1 ships only to `ES`.
       pattern: '^[A-Z]{2}$'
+
+    SellerApplication:
+      type: object
+      required: [status, documents]
+      properties:
+        status: { $ref: "#/components/schemas/SellerApplicationStatus" }
+        company: { $ref: "#/components/schemas/SellerCompany" }
+        submittedAt: { type: string, format: date-time, description: The last time that it was sent }
+        rejectionReason: { type: string, description: Only when it is `REJECTED` }
+        documents:
+          type: array
+          description: The uploaded ones, one of each type at most
+          items: { $ref: "#/components/schemas/SellerDocument" }
+
+    SellerApplicationStatus:
+      type: string
+      description: "`DRAFT` until it is sent. A `REJECTED` one can be corrected and sent again."
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED]
+
+    SubmitSellerApplicationRequest:
+      type: object
+      required: [company, acceptsTerms]
+      properties:
+        company: { $ref: "#/components/schemas/SellerCompany" }
+        acceptsTerms: { type: boolean, description: "The terms for sellers. `false` answers 422." }
+
+    SellerCompany:
+      type: object
+      required: [legalName, storeName, nif, representative, address, email, phone]
+      properties:
+        legalName: { $ref: "#/components/schemas/Text200" }
+        storeName: { $ref: "#/components/schemas/Text200" }
+        nif:
+          type: string
+          description: Of a company. It can have spaces or hyphens.
+          minLength: 9
+          maxLength: 12
+        representative: { $ref: "#/components/schemas/Text100" }
+        address: { $ref: "#/components/schemas/SellerCompanyAddress" }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { $ref: "#/components/schemas/Phone" }
+
+    SellerCompanyAddress:
+      type: object
+      required: [street, postalCode, city, province, country]
+      properties:
+        street: { $ref: "#/components/schemas/Street" }
+        postalCode: { $ref: "#/components/schemas/PostalCode" }
+        city: { $ref: "#/components/schemas/Text100" }
+        province: { $ref: "#/components/schemas/Text100" }
+        country: { $ref: "#/components/schemas/Country" }
+
+    SellerDocumentType:
+      type: string
+      description: "`INCORPORATION_DEED` is the \"escritura de constitución\", and `REPRESENTATIVE_ID` the DNI or NIE"
+      enum: [NIF_CERTIFICATE, INCORPORATION_DEED, REPRESENTATIVE_ID]
+
+    SellerDocument:
+      type: object
+      required: [type, fileName, sizeBytes, uploadedAt]
+      properties:
+        type: { $ref: "#/components/schemas/SellerDocumentType" }
+        fileName: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        uploadedAt: { type: string, format: date-time }
+
+    Text200:
+      type: string
+      minLength: 1
+      maxLength: 200
+      pattern: '^.*\S.*$'
 
     ProblemDetail:
       type: object
