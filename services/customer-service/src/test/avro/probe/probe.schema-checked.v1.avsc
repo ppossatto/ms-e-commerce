@@ -1,0 +1,45 @@
+{
+  "type": "record",
+  "name": "SchemaChecked",
+  "namespace": "com.ppossatto.events.probe.v1",
+  "doc": "Test-only event with every type form used in contracts/avro. See SchemaRegistryIT.",
+  "fields": [
+    { "name": "eventId", "type": { "type": "string", "logicalType": "uuid" } },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+    { "name": "reference", "type": "string", "doc": "Plain string" },
+    { "name": "note", "type": ["null", "string"], "default": null },
+    { "name": "amountCents", "type": "long", "default": 0 },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "ProbeStatus",
+        "symbols": ["UNKNOWN", "OPEN", "CLOSED"],
+        "default": "UNKNOWN"
+      }
+    },
+    {
+      "name": "lines",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "ProbeLine",
+          "fields": [
+            { "name": "sku", "type": "string" },
+            { "name": "quantity", "type": "int" }
+          ]
+        }
+      }
+    },
+    { "name": "mainLine", "type": ["null", "ProbeLine"], "default": null },
+    {
+      "name": "labels",
+      "type": { "type": "map", "values": "string" },
+      "default": {}
+    }
+  ]
+}

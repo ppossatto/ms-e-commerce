@@ -16,4 +16,6 @@ psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<-EOSQL
   CREATE SCHEMA payment_svc AUTHORIZATION payment_svc;
   CREATE ROLE notifications_svc LOGIN PASSWORD '${NOTIFICATIONS_DB_PASSWORD}';
   CREATE SCHEMA notifications_svc AUTHORIZATION notifications_svc;
+  CREATE ROLE customer_svc LOGIN PASSWORD '${CUSTOMER_DB_PASSWORD}';
+  CREATE SCHEMA customer_svc AUTHORIZATION customer_svc;
 EOSQL
