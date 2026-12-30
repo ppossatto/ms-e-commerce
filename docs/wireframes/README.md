@@ -300,7 +300,7 @@ Refund status `PENDING` is not drawn: same layout as `admin-order-detail-cancell
 
 | Action | Triggers |
 |---|---|
-| View document | customer-service `GET .../{id}/documents/{documentId}` → presigned RustFS URL (#20) |
+| View document | customer-service `GET .../{id}/documents/{type}` → presigned RustFS URL that downloads the file (#20) |
 | Approve | customer-service `POST .../{id}/approve` → Keycloak role `seller` + `customer.seller-approved.v1` → catalog projection (#21), email + in-app |
 | Reject (reason required) | customer-service `POST .../{id}/reject` → `customer.seller-rejected.v1` → email + in-app |
 
