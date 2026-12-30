@@ -15,7 +15,7 @@ touch "$ENV_FILE"
 [ -z "$(tail -c 1 "$ENV_FILE")" ] || echo >> "$ENV_FILE"
 
 while IFS= read -r line; do
-  if [[ "$line" =~ ^([A-Z_]+)=(.*)$ ]]; then
+  if [[ "$line" =~ ^([A-Z0-9_]+)=(.*)$ ]]; then
     name="${BASH_REMATCH[1]}"
     grep -q "^$name=" "$ENV_FILE" && continue
     # Letters and digits only: Compose and the shell read them in the same way

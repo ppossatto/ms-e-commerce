@@ -1,0 +1,369 @@
+openapi: 3.0.3
+info:
+  title: Customer API
+  version: 1.0.0
+  description: |
+    Data of the customers.
+
+    - The customer is always the user of the token. No operation accepts the id of a customer.
+    - The name, the email and the password are in Keycloak (ADR 0006).
+    - Errors are `application/problem+json`. Every one carries a `traceId`.
+    - `401` and `403` have no body.
+servers:
+- url: /
+tags:
+- name: Addresses
+  description: Saved addresses of the customer. Needs the `customer` role.
+
+paths:
+  /api/v1/customers/me/addresses:
+    get:
+      tags: [Addresses]
+      operationId: listAddresses
+      summary: List the addresses
+      description: Without pages. The default address is the first one, and then the newest ones.
+      x-stability-level: draft
+      responses:
+        "200":
+          description: The addresses. Empty when there are none.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AddressList" }
+              example:
+                items:
+                - id: 7e6c1f0a-52c4-4a55-9a3e-0d8b7c1e2f01
+                  name: Home
+                  fullName: Carla Customer
+                  phone: "+34600000000"
+                  street: Calle Mayor 12
+                  floorDoor: 3º B
+                  postalCode: "28013"
+                  city: Madrid
+                  province: Madrid
+                  country: ES
+                  isDefault: true
+                  version: 0
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    post:
+      tags: [Addresses]
+      operationId: createAddress
+      summary: Save an address
+      description: The first address is always the default. A customer can save 6 addresses.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAddressRequest" }
+            example:
+              name: Home
+              fullName: Carla Customer
+              phone: "+34 600 000 000"
+              street: Calle Mayor 12
+              floorDoor: 3º B
+              postalCode: "28013"
+              city: Madrid
+              province: Madrid
+              country: ES
+              makeDefault: true
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+              example:
+                id: 7e6c1f0a-52c4-4a55-9a3e-0d8b7c1e2f01
+                name: Home
+                fullName: Carla Customer
+                phone: "+34600000000"
+                street: Calle Mayor 12
+                floorDoor: 3º B
+                postalCode: "28013"
+                city: Madrid
+                province: Madrid
+                country: ES
+                isDefault: true
+                version: 0
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: The customer already has 6 addresses, or the store does not ship to this address
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: You can save 6 addresses. Delete one first.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/customers/me/addresses/{addressId}:
+    parameters:
+    - $ref: "#/components/parameters/AddressId"
+    put:
+      tags: [Addresses]
+      operationId: updateAddress
+      summary: Change an address
+      description: It replaces every field. The orders already placed keep the old address.
+      x-stability-level: draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAddressRequest" }
+            example:
+              name: Home
+              fullName: Carla Customer
+              phone: "+34 600 000 000"
+              street: Calle Mayor 14
+              postalCode: "28013"
+              city: Madrid
+              province: Madrid
+              country: ES
+              version: 0
+      responses:
+        "200":
+          description: The address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Address" }
+              example:
+                id: 7e6c1f0a-52c4-4a55-9a3e-0d8b7c1e2f01
+                name: Home
+                fullName: Carla Customer
+                phone: "+34600000000"
+                street: Calle Mayor 14
+                postalCode: "28013"
+                city: Madrid
+                province: Madrid
+                country: ES
+                isDefault: true
+                version: 1
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The address changed after it was read (old `version`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 409
+                title: Conflict
+                detail: The address was changed in another place. Read it again.
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "422":
+          description: The store does not ship to this address
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ProblemDetail" }
+              example:
+                status: 422
+                title: Unprocessable Content
+                detail: The store only ships to Spain
+                traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+        "5XX": { $ref: "#/components/responses/ServerError" }
+    delete:
+      tags: [Addresses]
+      operationId: deleteAddress
+      summary: Delete an address
+      description: |
+        When it is the default, the newest of the others takes its place. The orders already placed keep the address.
+      x-stability-level: draft
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+  /api/v1/customers/me/addresses/{addressId}/default:
+    parameters:
+    - $ref: "#/components/parameters/AddressId"
+    put:
+      tags: [Addresses]
+      operationId: setDefaultAddress
+      summary: Make an address the default
+      description: The one that was the default stays saved.
+      x-stability-level: draft
+      responses:
+        "204": { description: It is the default }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "5XX": { $ref: "#/components/responses/ServerError" }
+
+security:
+- keycloak: []
+
+components:
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      description: Login of the local Keycloak, used by Swagger UI
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8180/realms/commerce/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/commerce/protocol/openid-connect/token
+          scopes: {}
+
+  parameters:
+    AddressId:
+      name: addressId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 7e6c1f0a-52c4-4a55-9a3e-0d8b7c1e2f01
+
+  responses:
+    BadRequest:
+      description: The request cannot be read, or a value is missing or out of range
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 400
+            title: Bad Request
+            detail: Invalid request content.
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    Unauthorized:
+      description: No token, or it is not valid. No body.
+    Forbidden:
+      description: The user does not have the `customer` role. No body.
+    NotFound:
+      description: It does not exist, or it belongs to someone else
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 404
+            title: Not Found
+            detail: Address not found
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+    ServerError:
+      description: "`500` internal, `502`, `503` or `504` when a dependency failed (ADR 0016)"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/ProblemDetail" }
+          example:
+            status: 503
+            title: Dependency unavailable
+            source: dependency
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+
+  schemas:
+    AddressList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Address" }
+
+    Address:
+      type: object
+      required: [id, name, fullName, phone, street, postalCode, city, province, country, isDefault, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: The name that the customer gives it }
+        fullName: { type: string, description: Who receives the order }
+        phone: { type: string, description: Without spaces }
+        street: { type: string }
+        floorDoor: { type: string }
+        postalCode: { type: string }
+        city: { type: string }
+        province: { type: string }
+        country: { type: string, description: ISO 3166-1 alpha-2 }
+        isDefault: { type: boolean, description: A customer with addresses always has one default }
+        version: { type: integer, format: int64, description: Send it back in the `PUT` }
+
+    CreateAddressRequest:
+      type: object
+      required: [name, fullName, phone, street, postalCode, city, province, country]
+      properties:
+        name: { $ref: "#/components/schemas/AddressName" }
+        fullName: { $ref: "#/components/schemas/Text100" }
+        phone: { $ref: "#/components/schemas/Phone" }
+        street: { $ref: "#/components/schemas/Street" }
+        floorDoor: { type: string, maxLength: 50 }
+        postalCode: { $ref: "#/components/schemas/PostalCode" }
+        city: { $ref: "#/components/schemas/Text100" }
+        province: { $ref: "#/components/schemas/Text100" }
+        country: { $ref: "#/components/schemas/Country" }
+        makeDefault: { type: boolean, default: false, description: "`false` does not change the default address" }
+
+    UpdateAddressRequest:
+      type: object
+      required: [name, fullName, phone, street, postalCode, city, province, country, version]
+      properties:
+        name: { $ref: "#/components/schemas/AddressName" }
+        fullName: { $ref: "#/components/schemas/Text100" }
+        phone: { $ref: "#/components/schemas/Phone" }
+        street: { $ref: "#/components/schemas/Street" }
+        floorDoor: { type: string, maxLength: 50 }
+        postalCode: { $ref: "#/components/schemas/PostalCode" }
+        city: { $ref: "#/components/schemas/Text100" }
+        province: { $ref: "#/components/schemas/Text100" }
+        country: { $ref: "#/components/schemas/Country" }
+        makeDefault: { type: boolean, default: false, description: "`false` does not change the default address" }
+        version: { type: integer, format: int64, description: The one received when the address was read }
+
+    AddressName:
+      type: string
+      description: 'For example: "Home"'
+      minLength: 1
+      maxLength: 50
+      pattern: '^.*\S.*$'
+
+    Street:
+      type: string
+      description: With the number
+      minLength: 1
+      maxLength: 200
+      pattern: '^.*\S.*$'
+
+    Text100:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '^.*\S.*$'
+
+    Phone:
+      type: string
+      description: With the prefix of the country, from 8 to 15 digits. It can have spaces.
+      maxLength: 30
+      pattern: '^\+( ?[0-9]){8,15}$'
+
+    PostalCode:
+      type: string
+      description: In Spain, 5 digits
+      minLength: 1
+      maxLength: 10
+      pattern: '^.*\S.*$'
+
+    Country:
+      type: string
+      description: ISO 3166-1 alpha-2. V1 ships only to `ES`.
+      pattern: '^[A-Z]{2}$'
+
+    ProblemDetail:
+      type: object
+      description: RFC 9457
+      required: [status, title]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        traceId: { type: string, description: Identifies the request in the logs and traces }
+        source: { type: string, description: "Only in 5xx: `internal` or `dependency`" }
+        dependency: { type: string, description: "Only in 5xx, never in PROD: what failed" }

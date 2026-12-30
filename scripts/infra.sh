@@ -18,7 +18,7 @@ SCHEMAS_FILE="$ROOT/infra/data/postgres/init/01-schemas.sh"
 
 # Compose prefers the variables exported in the terminal to infra/.env, and they can be old ones
 while IFS='=' read -r name _; do
-  [[ "$name" =~ ^[A-Z_]+$ ]] && unset "$name"
+  [[ "$name" =~ ^[A-Z0-9_]+$ ]] && unset "$name"
 done < "$ROOT/infra/.env.example"
 
 # 01-schemas.sh runs only when the volume is empty. This creates what was added to it later.
@@ -33,7 +33,7 @@ create_missing_schemas() {
     "${psql[@]}" --single-transaction <<< "CREATE ROLE $role LOGIN PASSWORD '${!variable}';
       CREATE SCHEMA $role AUTHORIZATION $role;"
     echo "Postgres: created the role and the schema $role"
-  done < <(sed -nE "s/^ *CREATE ROLE ([a-z_]+) LOGIN PASSWORD '\\$\{([A-Z_]+)\}';$/\1 \2/p" "$SCHEMAS_FILE")
+  done < <(sed -nE "s/^ *CREATE ROLE ([a-z0-9_]+) LOGIN PASSWORD '\\$\{([A-Z0-9_]+)\}';$/\1 \2/p" "$SCHEMAS_FILE")
 }
 
 case "${1:-}" in
