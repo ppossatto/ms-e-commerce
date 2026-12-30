@@ -32,7 +32,8 @@ services/_template ──new-service.sh──► services/<name>     (once, at c
 |---|---|
 | `scripts/new-service.sh <name>` | Generates a new service from the template |
 | `scripts/sync-service.sh <name>` | Applies template changes to an existing service (3-way merge) |
-| `scripts/create-env.sh` | Creates `infra/.env` with random passwords |
+| `scripts/infra.sh start`, `stop` | Starts and stops the local infrastructure, and adds what a new service needs |
+| `scripts/create-env.sh` | Creates `infra/.env` with random passwords, or adds the missing ones. Used by `infra.sh` |
 | `scripts/run-local.sh <name>` | Runs a service with the `local` profile and the passwords of `infra/.env` |
 | `scripts/lib/template.sh` | Shared logic (renaming rules, example files). Sourced by the other scripts, never run directly |
 
@@ -173,8 +174,8 @@ git add -A && git commit -m "Add order-service"
 ### Infrastructure
 
 ```bash
-./scripts/create-env.sh          # first time only
-(cd infra && docker compose up -d)
+./scripts/infra.sh start
+./scripts/infra.sh stop     # the data is kept
 ```
 
 | Component | Host address | UI |
@@ -187,9 +188,8 @@ git add -A && git commit -m "Add order-service"
 | Mailpit (SMTP) | `localhost:1025` | http://localhost:8025 |
 | Keycloak | `localhost:8180` | http://localhost:8180 |
 
-`01-schemas.sh` runs only when the Postgres volume is empty. After adding a service to an
-existing volume, either recreate the volume (`docker compose down -v`, which **deletes all data**)
-or run the two SQL lines for that service manually.
+`start` creates `infra/.env` the first time. After adding a service, run it again: it adds the password of the
+service to `infra/.env`, and its role and schema to Postgres. It never changes what already exists.
 
 #### Keycloak realm
 
@@ -270,7 +270,7 @@ When a service runs in a container, set `KEYCLOAK_JWK_SET_URI` and `KEYCLOAK_TOK
 The reasons are in [ADR 0015](adr/0015-observability.md). Start the tools, then the service:
 
 ```bash
-(cd infra && docker compose --profile observability up -d)
+./scripts/infra.sh start --observability
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 ./scripts/run-local.sh catalog-service
 ```
 
@@ -613,22 +613,22 @@ After the first sync, `.template-ref` is written and `--from` is no longer neede
 | Many conflicts in one sync | The service diverged a lot in that file. Resolve them once: the next sync starts from the new base. |
 | A synced file brought back example code | That file is missing from `EXAMPLE_FILES_REGEX`. Add it, discard the sync and run it again. |
 | `Migration checksum mismatch` or `applied migration not resolved locally` | The local database ran another version of a migration. Create only the schema of that service again: `DROP SCHEMA <pkg>_svc CASCADE; CREATE SCHEMA <pkg>_svc AUTHORIZATION <pkg>_svc;`. Its local data is lost. |
-| New service has no database schema | `01-schemas.sh` runs only on an empty volume. Run its SQL lines manually or recreate the volume. |
+| New service has no database schema | `01-schemas.sh` runs only on an empty volume. Run `./scripts/infra.sh start`. |
 | `Could not resolve artifact reference by content` when publishing | The schema is not registered. Run `./scripts/avro-registry.py register --url <registry>`. |
 | `REJECTED ... HTTP 409` | The schema cannot read events of an earlier version. Add a default to the new field or create a `v2` topic. Locally, a rejected experiment can also be a version you registered before: use another topic name or delete the subject. |
-| Apicurio does not start: `password authentication failed for user "registry_svc"` | The volume is older than the role. Run the two `registry_svc` lines of `01-schemas.sh` manually or recreate the volume. |
+| Apicurio does not start: `password authentication failed for user "registry_svc"` | The volume is older than the role. Run `./scripts/infra.sh start`. |
 | `contracts-api` fails | The change breaks the consumers of the contract. Create a `v2` or keep the old field. |
 | `UNAVAILABLE` or `DEADLINE_EXCEEDED` when calling another service | Check the channel target (`<SERVICE>_GRPC_TARGET`) and that the service is running. |
 | `Keycloak rejected the client of this service` | `CLIENT_SECRET` is empty or different from the one in Keycloak, or the service has no client in the realm. |
 | `PERMISSION_DENIED` when calling another service | The method has no rule for the calling service. Add it to `GrpcAccessRules` of the called one. |
-| `required variable ..._CLIENT_SECRET is missing a value` | Add the variables of `infra/.env.example` to `infra/.env`. Generate each value with `openssl rand -hex 32`. |
+| `required variable ..._CLIENT_SECRET is missing a value` | Run `./scripts/infra.sh start`: it adds the variables that are missing in `infra/.env`. |
 | `401` with a valid token | The `iss` claim does not match `KEYCLOAK_ISSUER_URI`. Check `KC_HOSTNAME` in `infra/compose.yaml` and the realm name in the URL. |
 | A target is `down` in http://localhost:9090/targets but the service is running | On Linux, the firewall can block the containers from reaching the host. Allow the Docker networks: `sudo ufw allow from 172.16.0.0/12 to any port 8081:8086 proto tcp`. |
 | No traces or logs in Grafana | Start the service with `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318`. |
 | `Failed to export` in the logs of a service | The endpoint is set but the collector is not running. The service keeps working. |
 | `mvn verify` fails on formatting | Run `mvn spotless:apply`. |
 | The first run of a new service on `main` fails in the quality gate, and Sonar shows *Not computed* | Sonar has nothing to compare with yet. Set *Administration → New Code* in the project (30 days), and run the job again. |
-| Keycloak or RustFS rejects the passwords of a new `infra/.env` | The terminal has older ones exported, and Compose prefers them. Open a new terminal. |
+| Keycloak or RustFS rejects the passwords of a new `infra/.env` | The terminal has older ones exported, and Compose prefers them. Start it with `./scripts/infra.sh start`, which ignores them. |
 | Sonar step fails with "project not found" | The project key in SonarQube Cloud must be `ppossatto_<artifactId>`. Check `sonar.organization` in `build-parent/pom.xml`. |
 | Sonar fails saying Automatic Analysis is enabled | Turn off Automatic Analysis for that project in SonarQube Cloud. |
 | Tag pushed but no image | The tag must be exactly `<name>/v<version>`, e.g. `order-service/v1.2.0`. |

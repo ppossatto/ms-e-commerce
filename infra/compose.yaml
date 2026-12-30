@@ -1,6 +1,5 @@
 # Local development stack.
-#   cp .env.example .env   (fill in the passwords)
-#   docker compose up -d
+#   ./scripts/infra.sh start                    (from the root of the repository)
 #
 # UIs:
 #   Kafka UI  http://localhost:8085   (topics and Avro schemas)
@@ -11,7 +10,7 @@
 #   Stripe    http://localhost:12111  (stripe-mock: Stripe API, stateless)
 #
 # Observability (ADR 0015), only when asked for:
-#   docker compose --profile observability up -d
+#   ./scripts/infra.sh start --observability
 #   Grafana    http://localhost:3000   (user admin, password from .env)
 #   Prometheus http://localhost:9090   (state of the targets: /targets)
 #   ntfy       http://localhost:8090/alerts
