@@ -1,9 +1,16 @@
 server:
   port: 8086
+  tomcat:
+    # A bigger file is read to the end and answered with 413. Over this, the client only sees a closed connection.
+    max-swallow-size: 30MB
 
 spring:
   application:
     name: customer-service
+  servlet:
+    multipart: # documents of the sellers (ADR 0020). The files wait on the disk, not in memory.
+      max-file-size: 10MB
+      max-request-size: 11MB
   threads:
     virtual:
       enabled: true
@@ -95,6 +102,10 @@ app:
   storage:
     s3:
       endpoint: ${RUSTFS_S3_URL:http://localhost:9000}
+      bucket: seller-documents
+      access-key: ${RUSTFS_ACCESS_KEY}
+      secret-key: ${RUSTFS_SECRET_KEY}
+      timeout: 15s # of an operation, with its retries
   kafka:
     # One entry per topic the service produces or consumes, e.g.:
     #   item-created: customer.item-created.v1

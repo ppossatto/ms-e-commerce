@@ -20,10 +20,6 @@ public record Address(
         String province,
         String country) {
 
-    private static final String SPAIN = "ES";
-    // The first two digits are the province, from 01 to 52
-    private static final String SPANISH_POSTAL_CODE = "(0[1-9]|[1-4]\\d|5[0-2])\\d{3}";
-
     public Address {
         name = name.strip();
         fullName = fullName.strip();
@@ -37,11 +33,6 @@ public record Address(
 
     /** Not in the constructor: an address that is already saved can always be read. */
     public void checkDelivery() {
-        if (!SPAIN.equals(country)) {
-            throw new BusinessRuleException("The store only ships to Spain");
-        }
-        if (!postalCode.matches(SPANISH_POSTAL_CODE)) {
-            throw new BusinessRuleException("The postal code does not exist in Spain");
-        }
+        Spain.check(country, postalCode, "The store only ships to Spain");
     }
 }
