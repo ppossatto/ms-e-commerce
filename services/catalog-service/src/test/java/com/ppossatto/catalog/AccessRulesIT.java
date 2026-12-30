@@ -54,6 +54,8 @@ class AccessRulesIT {
     @ParameterizedTest
     @CsvSource({
         "/api/v1/access-rules,        customer, 404",
+        "/api/v1/access-rules,        admin,    403",
+        "/api/v1/access-rules,        seller,   403",
         "/api/v1/admin/access-rules,  customer, 403",
         "/api/v1/admin/access-rules,  seller,   403",
         "/api/v1/admin/access-rules,  admin,    404",
