@@ -102,6 +102,8 @@ app:
   storage:
     s3:
       endpoint: ${RUSTFS_S3_URL:http://localhost:9000}
+      # The links to the documents are signed for this address: the one that the browser of the admin uses.
+      public-endpoint: ${RUSTFS_PUBLIC_URL:http://localhost:9000}
       bucket: seller-documents
       access-key: ${RUSTFS_ACCESS_KEY}
       secret-key: ${RUSTFS_SECRET_KEY}

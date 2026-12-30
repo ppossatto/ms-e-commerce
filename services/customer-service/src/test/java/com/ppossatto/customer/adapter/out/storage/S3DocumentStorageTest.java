@@ -14,14 +14,18 @@ import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import com.ppossatto.customer.config.StorageConfig;
+import com.ppossatto.customer.domain.model.ApplicationDocument;
 import com.ppossatto.customer.domain.model.DependencyException;
 import com.ppossatto.customer.domain.model.DependencyException.Kind;
+import com.ppossatto.customer.domain.model.DocumentLink;
+import com.ppossatto.customer.domain.model.DocumentType;
 import com.ppossatto.customer.domain.model.FileType;
 import com.ppossatto.customer.domain.model.UploadedFile;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -99,9 +103,28 @@ class S3DocumentStorageTest {
                 .isEqualTo(1);
     }
 
+    @Test
+    void theLinkIsForThePublicAddressAndDownloadsTheFile() {
+        ApplicationDocument document =
+                new ApplicationDocument(DocumentType.REPRESENTATIVE_ID, KEY, "dni\"; inline.png", 3, Instant.EPOCH);
+
+        DocumentLink link = storage.link(document);
+
+        assertThat(link.url())
+                .hasScheme("https")
+                .hasHost("files.example.com")
+                .hasPath("/seller-documents/" + KEY)
+                .hasParameter("X-Amz-Expires", "300")
+                .hasParameter("X-Amz-SignedHeaders", "host"); // the browser sends no other header
+        assertThat(link.url().getQuery()).contains("response-content-disposition=attachment;");
+        assertThat(link.expiresAt())
+                .isBetween(Instant.now().plusSeconds(240), Instant.now().plusSeconds(300));
+    }
+
     private S3DocumentStorage storageAt(String url) {
         var s3 = new StorageConfig().s3Client(URI.create(url), "test", "test", Duration.ofSeconds(2));
-        return new S3DocumentStorage(s3, metrics, "seller-documents");
+        var presigner = new StorageConfig().s3Presigner(URI.create("https://files.example.com"), "test", "test");
+        return new S3DocumentStorage(s3, presigner, metrics, "seller-documents");
     }
 
     private void answer(ResponseDefinitionBuilder response) {
