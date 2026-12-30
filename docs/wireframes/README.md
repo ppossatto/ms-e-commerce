@@ -183,11 +183,11 @@ All require the `customer` role. The customer is always taken from the JWT `sub`
 
 | Data shown | Source |
 |---|---|
-| Name, email | Keycloak token / customer-service `GET /api/v1/customers/me` (#9) |
+| Name, email | Keycloak token |
 
 | Action | Triggers |
 |---|---|
-| Save changes | customer-service `PUT /api/v1/customers/me` (#9) |
+| Save changes | redirect to Keycloak `kc_action=UPDATE_PROFILE` (ADR 0006) |
 | Change password | redirect to Keycloak `kc_action=UPDATE_PASSWORD` |
 | Sign out | Keycloak logout |
 
@@ -204,9 +204,9 @@ All require the `customer` role. The customer is always taken from the JWT `sub`
 | Add address | customer-service `POST /api/v1/customers/me/addresses` (#9) |
 | Edit address | customer-service `PUT /api/v1/customers/me/addresses/{id}` (#9) |
 | Remove address | customer-service `DELETE /api/v1/customers/me/addresses/{id}` (#9) |
-| Set as default | customer-service, "set default address" (path TBD in #9) |
+| Set as default | customer-service `PUT /api/v1/customers/me/addresses/{id}/default` (#9) |
 
-Form fields (proposal for #9): address name, full name, phone, street and number, floor/door (optional), postal code, city, province, country, "Set as default address".
+At most 6 addresses. Form fields: address name, full name, phone, street and number, floor/door (optional), postal code, city, province, country, "Set as default address".
 
 ### Payment methods — `payment-methods`, `payment-methods-empty`
 

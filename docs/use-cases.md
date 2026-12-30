@@ -15,8 +15,8 @@ Every user action from the [wireframes](wireframes/README.md#user-actions-input-
 | 9 | Customer | View orders and order detail | `ListMyOrders`, `GetMyOrder` | order | #19 | – |
 | 10 | Customer | Cancel an order until it ships | `CancelOrder`; `ReleaseStock` in catalog; `RefundPayment` in payment | order, catalog, payment | #19, #18 | [catalog-flow-stock](diagrams/catalog-flow-stock.drawio.svg) |
 | 11 | Customer | Read notifications, mark as read | `ListNotifications`, `MarkAsRead` | notifications | #26 | – |
-| 12 | Customer | Edit profile | `GetMyProfile`, `UpdateMyProfile` | customer | #9 | [flow-first-login](diagrams/flow-first-login.drawio.svg) |
-| 13 | Customer | Manage addresses, set default | `ManageAddresses` | customer | #9 | – |
+| 12 | Customer | Edit profile | Keycloak (`kc_action=UPDATE_PROFILE`), no use case of ours | Keycloak | #28 | [flow-first-login](diagrams/flow-first-login.drawio.svg) |
+| 13 | Customer | Manage addresses, set default | `ListAddresses`, `AddAddress`, `UpdateAddress`, `DeleteAddress`, `SetDefaultAddress` | customer | #9 | [flow-first-login](diagrams/flow-first-login.drawio.svg) |
 | 14 | Customer | Add and remove saved cards | `SaveCard`, `RemoveCard` | payment | #25 | [flow-save-card](diagrams/flow-save-card.drawio.svg) |
 | 15 | Customer | Sign in, sign out, change password | Keycloak, no use case of ours | Keycloak | #4, #28 | [flow-first-login](diagrams/flow-first-login.drawio.svg) |
 | 16 | Admin | List, search and filter products | `ListProductsForAdmin` | catalog | #6, #21 | – |

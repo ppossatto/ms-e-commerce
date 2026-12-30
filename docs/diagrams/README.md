@@ -50,7 +50,7 @@ gRPC reservation and the events that confirm or release it.
 
 ## First login
 
-Keycloak login and creation of the customer profile.
+Keycloak login, the first address and the change of the name.
 
 ![First login](flow-first-login.drawio.svg)
 
