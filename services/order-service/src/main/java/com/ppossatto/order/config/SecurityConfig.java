@@ -46,7 +46,8 @@ public class SecurityConfig {
                     // The same in every service (ADR 0005)
                     auth.requestMatchers("/api/v1/admin/**").hasRole("admin");
                     auth.requestMatchers("/api/v1/seller/**").hasRole("seller");
-                    auth.anyRequest().authenticated();
+                    // Everything else is the area of the customer
+                    auth.anyRequest().hasRole("customer");
                 })
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakConverter())))
                 .build();
